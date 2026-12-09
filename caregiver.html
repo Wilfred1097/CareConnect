@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareConnect | Caregiver Monitoring Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4',
+                            500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
+                            800: '#115e59', 900: '#134e4a'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { background-color: #e2e8f0; color: #0f172a; }
+        .mobile-shell { max-width: 440px; width: 100%; margin: 0 auto; min-height: 100vh; background-color: #f8fafc; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; }
+        @media (max-width: 480px) {
+            body { background-color: #f8fafc; }
+            .mobile-shell { max-width: 100%; box-shadow: none; }
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-report-area, #printable-report-area * { visibility: visible; }
+            #printable-report-area { position: absolute; left: 0; top: 0; width: 100%; background: white !important; padding: 20px !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="mobile-shell">
+    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-[400px] w-full pointer-events-none px-4"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="px-4 py-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-md shadow-teal-600/20">
+                        <i class="fa-solid fa-user-nurse text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-extrabold text-slate-900">Caregiver Dashboard</h1>
+                        </div>
+                        <p id="cg-header-sub" class="text-[11px] text-slate-500 font-medium truncate max-w-[215px]">Scoped to assigned patient</p>
+                    </div>
+                </div>
+                <button onclick="logoutAndReturn()" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shrink-0">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2">
+                <select id="select-active-caregiver" onchange="changeCaregiver(this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-teal-600"></select>
+                <select id="select-assigned-patient" onchange="changeAssignedPatient(this.value)" class="w-full rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-900 outline-none focus:border-teal-600"></select>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full px-4 py-5 space-y-5">
+        <!-- Unassigned Warning -->
+        <div id="caregiver-no-patients-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 text-center space-y-2.5">
+            <h3 class="text-lg font-extrabold text-slate-900">No Patient Assigned (1:1)</h3>
+            <p class="text-xs text-slate-600">Open the Admin Portal to assign one patient to this caregiver account.</p>
+            <a href="admin.html" data-portal="admin.html" class="portal-link inline-block px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Go to Admin Assignments</a>
+        </div>
+
+        <div id="caregiver-workspace" class="space-y-5">
+            <!-- Alerts Feed -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+                    <h2 id="caregiver-alerts-heading" class="font-bold text-xs">Automatic Alerts & Notifications</h2>
+                    <span id="active-alerts-label" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-500/30 shrink-0">0 Active</span>
+                </div>
+                <div id="caregiver-alerts-list" class="p-3.5 divide-y divide-slate-100 max-h-52 overflow-y-auto"></div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Latest Glucose</span>
+                    <div class="mt-1.5 flex items-baseline gap-1"><span id="kpi-latest-glucose" class="text-2xl font-extrabold text-slate-900">--</span><span class="text-xs text-slate-500">mg/dL</span></div>
+                    <span id="kpi-glucose-badge" class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">--</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Med Adherence</span>
+                    <div class="mt-1.5 flex items-baseline gap-1"><span id="kpi-adherence-pct" class="text-2xl font-extrabold text-slate-900">--%</span><span id="kpi-adherence-fraction" class="text-xs text-slate-500">(0/0)</span></div>
+                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2.5"><div id="kpi-adherence-bar" class="bg-teal-600 h-1.5 rounded-full" style="width:0%"></div></div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Active Alerts</span>
+                    <div class="mt-1.5"><span id="kpi-unresolved-alerts" class="text-2xl font-extrabold text-slate-900">0</span></div>
+                    <p class="mt-1 text-[11px] text-slate-500">Out-of-range / missed</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Latest Check-In</span>
+                    <p id="kpi-latest-checkin" class="text-sm font-bold text-slate-900 mt-1.5 truncate">No updates yet</p>
+                    <p id="kpi-checkin-time" class="text-[11px] text-slate-400 mt-1">--</p>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-3 gap-1">
+                <button onclick="switchCgTab('overview')" id="cg-tab-overview" class="px-2 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white text-center"><i class="fa-solid fa-chart-line block mb-0.5"></i> Glucose</button>
+                <button onclick="switchCgTab('medications')" id="cg-tab-medications" class="px-2 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 text-center"><i class="fa-solid fa-capsules block mb-0.5"></i> Meds</button>
+                <button onclick="switchCgTab('report')" id="cg-tab-report" class="px-2 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 text-center"><i class="fa-solid fa-file-medical block mb-0.5"></i> Report</button>
+            </div>
+
+            <!-- Tab 1: Overview -->
+            <div id="cg-panel-overview" class="space-y-5">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-base font-extrabold text-slate-900 mb-2.5">Blood Glucose Trend Analytics</h3>
+                    <div class="relative h-56 w-full"><canvas id="glucoseChart"></canvas></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <h3 class="text-base font-extrabold text-slate-900">Glucose History</h3>
+                        <select id="filter-glucose-status" onchange="renderGlucoseTable()" class="text-xs border border-slate-300 rounded-xl px-2.5 py-1.5 bg-slate-50 font-medium">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Normal">Normal</option>
+                            <option value="Elevated">Elevated</option>
+                            <option value="High">High</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-2.5 px-3">Date & Time</th>
+                                    <th class="py-2.5 px-3">Reading</th>
+                                    <th class="py-2.5 px-3">Status</th>
+                                    <th class="py-2.5 px-3">Timing</th>
+                                    <th class="py-2.5 px-3">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="caregiver-glucose-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Medications -->
+            <div id="cg-panel-medications" class="hidden space-y-5">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 id="med-form-title" class="text-base font-extrabold text-slate-900 mb-3">Schedule Medication</h3>
+                    <form onsubmit="handleAddMedication(event)" class="space-y-3">
+                        <input type="hidden" id="edit-med-id">
+                        <input type="text" id="med-name" required placeholder="Medication Name (e.g., Metformin)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input type="text" id="med-dosage" required placeholder="Dosage (e.g., 500 mg)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                            <input type="time" id="med-time" required value="08:00" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <select id="med-frequency" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+                            <option value="Daily">Daily</option>
+                            <option value="With Breakfast">With Breakfast</option>
+                            <option value="Before Bed">Before Bed</option>
+                        </select>
+                        <input type="text" id="med-instructions" placeholder="Instructions (e.g., Take with food)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        <div class="flex gap-2">
+                            <button type="submit" id="med-submit-btn" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">Add to Schedule</button>
+                            <button type="button" id="med-cancel-edit-btn" onclick="cancelEditMed()" class="hidden px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 mb-2.5">Active Medications & Adherence</h3>
+                        <div id="caregiver-meds-list" class="space-y-2.5"></div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Recent Health & Activity Check-Ins</h4>
+                        <div id="caregiver-checkins-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Daily Health Report -->
+            <div id="cg-panel-report" class="hidden">
+                <div id="printable-report-area" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Daily Health Report</h2>
+                            <p id="rep-patient-meta" class="text-xs text-slate-600 mt-0.5"></p>
+                        </div>
+                        <!-- <button onclick="window.print()" class="no-print px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0"><i class="fa-solid fa-print mr-1"></i> Print</button> -->
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-bold text-slate-500">AVG GLUCOSE</p><p id="rep-avg-glucose" class="text-lg font-extrabold mt-0.5">--</p></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-bold text-slate-500">MIN / MAX</p><p id="rep-minmax-glucose" class="text-base font-extrabold mt-0.5">--</p></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-bold text-slate-500">MED ADHERENCE</p><p id="rep-med-rate" class="text-lg font-extrabold text-teal-700 mt-0.5">--%</p></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-bold text-slate-500">ALERTS</p><p id="rep-alert-count" class="text-lg font-extrabold text-rose-600 mt-0.5">0</p></div>
+                    </div>
+                    <p id="rep-narrative-text" class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-950"></p>
+                    <div class="space-y-4 text-xs">
+                        <div id="rep-glucose-list" class="space-y-1.5"></div>
+                        <div id="rep-meds-activities-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    </div>
+
+    <script>
+        (function () {
+            const STORAGE_KEY = 'careglucose_meds_shared_v1';
+            const SESSION_KEY = 'careglucose_meds_session_v1';
+
+            function getTodayDateStr() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatTime(isoStr) {
+                if (!isoStr) return '--:--';
+                const d = new Date(isoStr);
+                return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function formatDateTime(isoStr) {
+                if (!isoStr) return '--';
+                const d = new Date(isoStr);
+                return isNaN(d.getTime()) ? '--' : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${formatTime(isoStr)}`;
+            }
+
+            function getDefaultStore() {
+                const today = getTodayDateStr();
+                const now = Date.now();
+                return {
+                    patients: [
+                        { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
+                        { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
+                        { id: 'p3', fullName: 'Clara Reyes', age: 68, targetMin: 70, targetMax: 130, diagnosis: 'Pre-Diabetes & Cardiac Care', status: 'Active' }
+                    ],
+                    caregivers: [
+                        { id: 'c1', fullName: 'Maria Gomez', relationship: 'Certified Caregiver', email: 'maria.gomez@careclinic.org', phone: '(555) 234-5678', status: 'Active' },
+                        { id: 'c2', fullName: 'David Alvarez', relationship: 'Senior Care Specialist', email: 'david.alvarez@careclinic.org', phone: '(555) 876-5432', status: 'Active' },
+                        { id: 'c3', fullName: 'Nurse Hannah Cruz, RN', relationship: 'Home Health Nurse', email: 'hannah.cruz@clinic.org', phone: '(555) 390-1122', status: 'Active' }
+                    ],
+                    assignments: [
+                        { id: 'asg1', caregiverId: 'c1', patientId: 'p1', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 10).toISOString(), endedAt: null },
+                        { id: 'asg3', caregiverId: 'c2', patientId: 'p2', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 8).toISOString(), endedAt: null }
+                    ],
+                    glucoseReadings: [
+                        { id: 'g1', patientId: 'p1', value: 112, context: 'Fasting', status: 'Normal', notes: 'Morning reading before breakfast', timestamp: new Date(now - 3600000 * 5).toISOString(), dateStr: today },
+                        { id: 'g2', patientId: 'p1', value: 194, context: 'After Meal', status: 'High', notes: 'Had sweet rice porridge', timestamp: new Date(now - 3600000 * 2).toISOString(), dateStr: today },
+                        { id: 'g3', patientId: 'p2', value: 124, context: 'Before Meal', status: 'Normal', notes: 'Feeling steady', timestamp: new Date(now - 3600000 * 3).toISOString(), dateStr: today }
+                    ],
+                    medications: [
+                        { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    alerts: [
+                        { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
+                    ],
+                    dailyUpdates: [
+                        { id: 'u1', patientId: 'p1', category: 'Patient Check-In', title: 'Walked 15 Mins 🚶‍♀️', tone: 'activity', dateStr: today, timestamp: new Date(now - 3600000 * 3).toISOString() }
+                    ]
+                };
+            }
+
+            function sanitizeAssignments(storeObj) {
+                const seenPatients = new Set();
+                const seenCaregivers = new Set();
+                (storeObj.assignments || []).forEach((a) => {
+                    if ((a.status || 'Active') === 'Active') {
+                        if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
+                            a.status = 'Ended';
+                            a.endedAt = a.endedAt || new Date().toISOString();
+                        } else {
+                            seenPatients.add(a.patientId);
+                            seenCaregivers.add(a.caregiverId);
+                        }
+                    }
+                });
+                return storeObj;
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(raw) });
+                } catch (_) {}
+                try {
+                    if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
+                        return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) });
+                    }
+                } catch (_) {}
+                return sanitizeAssignments(getDefaultStore());
+            }
+
+            function saveStore(nextStore) {
+                sanitizeAssignments(nextStore);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore)); } catch (_) {}
+                try { window.name = 'CAREGLUCOSE_STATE:' + JSON.stringify(nextStore); } catch (_) {}
+            }
+
+            const store = loadStore();
+            saveStore(store);
+
+            function getSession() {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY);
+                    if (raw) return JSON.parse(raw);
+                } catch (_) {}
+                return window.__CAREGLUCOSE_SESSION__ || null;
+            }
+
+            function clearSession() {
+                window.__CAREGLUCOSE_SESSION__ = null;
+                try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+            }
+
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const styles = {
+                    success: 'bg-emerald-800 border-emerald-600 text-white',
+                    warning: 'bg-amber-700 border-amber-500 text-white',
+                    danger: 'bg-rose-700 border-rose-500 text-white',
+                    info: 'bg-slate-900 border-slate-700 text-white'
+                };
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-xl text-sm font-semibold ${styles[type] || styles.info}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3400);
+            }
+
+            function navigateToPortal(fileName) {
+                const isHttpOrFile = window.location.protocol === 'http:' || window.location.protocol === 'https:' || window.location.protocol === 'file:';
+                if (isHttpOrFile && !window.location.pathname.endsWith('srcdoc')) {
+                    window.location.href = fileName;
+                } else {
+                    showToast(`Opening "${fileName}" — switch to that file in your workspace to view it.`, 'info');
+                }
+            }
+
+            function evaluateGlucose(value, patient = null) {
+                const num = Number(value);
+                const maxTarget = patient?.targetMax || 130;
+                if (num < 70) return { status: 'Low', label: `Low (${num} mg/dL)`, badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', color: '#e11d48' };
+                if (num > 180) return { status: 'High', label: `High (${num} mg/dL)`, badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', color: '#e11d48' };
+                if (num > maxTarget) return { status: 'Elevated', label: `Elevated (${num} mg/dL)`, badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', color: '#d97706' };
+                return { status: 'Normal', label: `Normal (${num} mg/dL)`, badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', color: '#059669' };
+            }
+
+            let activeCaregiverId = null;
+            let selectedPatientId = null;
+            let chartInstance = null;
+
+            function getAssignedPatients(cgId) {
+                const activeLinks = store.assignments.filter((a) => a.caregiverId === cgId && (a.status || 'Active') === 'Active');
+                const ids = activeLinks.map((a) => a.patientId);
+                return store.patients.filter((p) => ids.includes(p.id));
+            }
+
+            function syncSelection() {
+                if (!activeCaregiverId && store.caregivers.length > 0) {
+                    const s = getSession();
+                    activeCaregiverId = (s?.role === 'caregiver' && store.caregivers.some((c) => c.id === s.accountId))
+                        ? s.accountId : store.caregivers[0].id;
+                }
+                const assigned = getAssignedPatients(activeCaregiverId);
+                // Strict 1:1 caregiver-to-patient enforcement: caregiver monitors their single active assigned patient
+                selectedPatientId = assigned[0]?.id || null;
+            }
+
+            function renderCaregiverPage() {
+                syncSelection();
+                const cg = store.caregivers.find((c) => c.id === activeCaregiverId);
+                const assigned = getAssignedPatients(activeCaregiverId);
+
+                document.getElementById('select-active-caregiver').innerHTML = store.caregivers.map((c) =>
+                    `<option value="${c.id}" ${c.id === activeCaregiverId ? 'selected' : ''}>${c.fullName} (${c.relationship})</option>`
+                ).join('');
+
+                document.getElementById('select-assigned-patient').innerHTML = assigned.length
+                    ? assigned.map((p) => `<option value="${p.id}" selected>1:1 Assigned: ${p.fullName} (Age ${p.age})</option>`).join('')
+                    : `<option value="">No Active 1:1 Patient</option>`;
+
+                document.getElementById('cg-header-sub').textContent = `Caregiver: ${cg?.fullName || '--'}`;
+
+                if (!selectedPatientId) {
+                    document.getElementById('caregiver-no-patients-banner').classList.remove('hidden');
+                    document.getElementById('caregiver-workspace').classList.add('hidden');
+                    return;
+                }
+
+                document.getElementById('caregiver-no-patients-banner').classList.add('hidden');
+                document.getElementById('caregiver-workspace').classList.remove('hidden');
+
+                const pat = store.patients.find((p) => p.id === selectedPatientId);
+                const today = getTodayDateStr();
+                const patAlerts = store.alerts.filter((a) => a.patientId === pat.id);
+                const activeAlerts = patAlerts.filter((a) => !a.isResolved);
+                const patReadings = store.glucoseReadings.filter((r) => r.patientId === pat.id);
+                const patMeds = store.medications.filter((m) => m.patientId === pat.id);
+                const patUpdates = store.dailyUpdates.filter((u) => u.patientId === pat.id);
+
+                document.getElementById('caregiver-alerts-heading').textContent = `Alerts for Assigned Patient: ${pat.fullName}`;
+                document.getElementById('active-alerts-label').textContent = `${activeAlerts.length} Active Alert(s)`;
+                document.getElementById('kpi-unresolved-alerts').textContent = activeAlerts.length;
+
+                document.getElementById('caregiver-alerts-list').innerHTML = patAlerts.length
+                    ? patAlerts.slice(0, 6).map((a) => `<div class="py-3 flex items-center justify-between gap-3 ${a.isResolved ? 'opacity-50' : ''}">
+                        <div><p class="text-sm font-bold text-slate-900">${a.message}</p><p class="text-xs text-slate-400">${formatDateTime(a.timestamp)}</p></div>
+                        ${a.isResolved ? '<span class="text-xs font-bold text-slate-500">Resolved</span>' : `<button onclick="resolveAlert('${a.id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Acknowledge</button>`}
+                    </div>`).join('')
+                    : '<p class="text-sm text-slate-400 py-2 text-center">No alerts for this patient.</p>';
+
+                const latestG = patReadings[0];
+                if (latestG) {
+                    const ev = evaluateGlucose(latestG.value, pat);
+                    document.getElementById('kpi-latest-glucose').textContent = latestG.value;
+                    document.getElementById('kpi-glucose-badge').textContent = ev.label;
+                    document.getElementById('kpi-glucose-badge').className = `inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-bold border ${ev.badgeClass}`;
+                }
+
+                const takenCount = patMeds.filter((m) => m.takenDate === today && m.status === 'Taken').length;
+                const pct = patMeds.length ? Math.round((takenCount / patMeds.length) * 100) : 0;
+                document.getElementById('kpi-adherence-pct').textContent = `${pct}%`;
+                document.getElementById('kpi-adherence-fraction').textContent = `(${takenCount}/${patMeds.length})`;
+                document.getElementById('kpi-adherence-bar').style.width = `${pct}%`;
+
+                if (patUpdates[0]) {
+                    document.getElementById('kpi-latest-checkin').textContent = patUpdates[0].title;
+                    document.getElementById('kpi-checkin-time').textContent = formatDateTime(patUpdates[0].timestamp);
+                }
+
+                renderGlucoseTable();
+                renderChart(pat, patReadings);
+                renderMeds(patMeds, patUpdates, today);
+                renderReport(pat, patReadings, patMeds, patAlerts, patUpdates, today);
+            }
+
+            window.renderGlucoseTable = function () {
+                const statusFilter = document.getElementById('filter-glucose-status').value;
+                const pat = store.patients.find((p) => p.id === selectedPatientId);
+                const rows = store.glucoseReadings
+                    .filter((r) => r.patientId === selectedPatientId)
+                    .filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
+
+                document.getElementById('caregiver-glucose-tbody').innerHTML = rows.length
+                    ? rows.map((r) => {
+                        const ev = evaluateGlucose(r.value, pat);
+                        return `<tr>
+                            <td class="py-3.5 px-5 text-slate-700">${formatDateTime(r.timestamp)}</td>
+                            <td class="py-3.5 px-5 font-extrabold text-slate-900">${r.value} mg/dL</td>
+                            <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-full text-xs font-bold border ${ev.badgeClass}">${ev.label}</span></td>
+                            <td class="py-3.5 px-5 text-slate-600">${r.context}</td>
+                            <td class="py-3.5 px-5 text-slate-500">${r.notes || '—'}</td>
+                        </tr>`;
+                    }).join('')
+                    : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No readings match filter.</td></tr>';
+            };
+
+            function renderChart(pat, readings) {
+                const ctx = document.getElementById('glucoseChart');
+                if (!ctx || typeof Chart === 'undefined') return;
+                const chrono = [...readings].reverse().slice(-10);
+                if (chartInstance) chartInstance.destroy();
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chrono.map((r) => `${formatTime(r.timestamp)} (${r.context})`),
+                        datasets: [{
+                            label: 'Glucose (mg/dL)',
+                            data: chrono.map((r) => r.value),
+                            borderColor: '#0d9488',
+                            backgroundColor: 'rgba(13,148,136,0.12)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 5,
+                            pointBackgroundColor: chrono.map((r) => evaluateGlucose(r.value, pat).color)
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: false, suggestedMin: 50, suggestedMax: 220 }
+                        }
+                    }
+                });
+            }
+
+            function renderMeds(meds, updates, today) {
+                document.getElementById('caregiver-meds-list').innerHTML = meds.length
+                    ? meds.map((m) => {
+                        const st = (m.takenDate === today && m.status === 'Taken')
+                            ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Taken</span>'
+                            : ((m.takenDate === today && m.status === 'Missed')
+                                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Skipped</span>'
+                                : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Pending</span>');
+                        return `<div class="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                            <div><p class="font-bold text-slate-900">${m.name} <span class="text-xs text-teal-700">(${m.dosage} @ ${m.scheduledTime})</span></p><p class="text-xs text-slate-500">${m.frequency}${m.instructions ? ' • ' + m.instructions : ''}</p></div>
+                            <div class="flex items-center gap-2">${st}<button onclick="startEditMed('${m.id}')" class="p-2 text-slate-500 hover:text-teal-700" title="Edit"><i class="fa-solid fa-pen"></i></button><button onclick="deleteMed('${m.id}')" class="p-2 text-slate-400 hover:text-rose-600" title="Delete"><i class="fa-solid fa-trash"></i></button></div>
+                        </div>`;
+                    }).join('')
+                    : '<p class="text-sm text-slate-400">No medications scheduled.</p>';
+
+                document.getElementById('caregiver-checkins-list').innerHTML = updates.length
+                    ? updates.slice(0, 6).map((u) => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-800">${u.title}</span>
+                        <span class="text-slate-400">${formatDateTime(u.timestamp)}</span>
+                    </div>`).join('')
+                    : '<p class="text-xs text-slate-400">No daily check-ins recorded yet.</p>';
+            }
+
+            window.startEditMed = function (id) {
+                const m = store.medications.find((x) => x.id === id);
+                if (!m) return;
+                document.getElementById('edit-med-id').value = m.id;
+                document.getElementById('med-name').value = m.name;
+                document.getElementById('med-dosage').value = m.dosage;
+                document.getElementById('med-time').value = m.scheduledTime;
+                document.getElementById('med-frequency').value = m.frequency;
+                document.getElementById('med-instructions').value = m.instructions || '';
+                document.getElementById('med-form-title').textContent = 'Edit Scheduled Medication';
+                document.getElementById('med-submit-btn').textContent = 'Update Medication';
+                document.getElementById('med-cancel-edit-btn').classList.remove('hidden');
+            };
+
+            window.cancelEditMed = function () {
+                document.getElementById('edit-med-id').value = '';
+                document.getElementById('med-name').value = '';
+                document.getElementById('med-dosage').value = '';
+                document.getElementById('med-instructions').value = '';
+                document.getElementById('med-form-title').textContent = 'Schedule Medication';
+                document.getElementById('med-submit-btn').textContent = 'Add to Schedule';
+                document.getElementById('med-cancel-edit-btn').classList.add('hidden');
+            };
+
+            function renderReport(pat, readings, meds, alerts, updates, today) {
+                document.getElementById('rep-patient-meta').textContent = `Patient: ${pat.fullName} (Age ${pat.age}) • ${pat.diagnosis || 'Diabetes Care'}`;
+                const vals = readings.map((r) => Number(r.value));
+                const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+                document.getElementById('rep-avg-glucose').textContent = vals.length ? `${avg} mg/dL` : '--';
+                document.getElementById('rep-minmax-glucose').textContent = vals.length ? `${Math.min(...vals)} – ${Math.max(...vals)}` : '--';
+                const taken = meds.filter((m) => m.takenDate === today && m.status === 'Taken').length;
+                document.getElementById('rep-med-rate').textContent = meds.length ? `${Math.round((taken / meds.length) * 100)}%` : '0%';
+                document.getElementById('rep-alert-count').textContent = alerts.length;
+                document.getElementById('rep-narrative-text').textContent = `${pat.fullName} logged ${readings.length} glucose readings (avg ${avg} mg/dL) and confirmed ${taken}/${meds.length} medications today.`;
+                document.getElementById('rep-glucose-list').innerHTML = readings.slice(0, 5).map((r) => `<div class="flex justify-between border-b border-slate-100 py-1"><span>${r.context}</span><strong>${r.value} mg/dL</strong></div>`).join('');
+                document.getElementById('rep-meds-activities-list').innerHTML = updates.slice(0, 5).map((u) => `<div class="flex justify-between border-b border-slate-100 py-1"><span>${u.title}</span><span class="text-xs text-slate-400">${u.category}</span></div>`).join('');
+            }
+
+            window.changeCaregiver = function (id) { activeCaregiverId = id; renderCaregiverPage(); };
+            window.resolveAlert = function (id) {
+                const al = store.alerts.find((a) => a.id === id);
+                if (al) al.isResolved = true;
+                saveStore(store);
+                showToast('Alert resolved.', 'success');
+                renderCaregiverPage();
+            };
+            window.deleteMed = function (id) {
+                store.medications = store.medications.filter((m) => m.id !== id);
+                saveStore(store);
+                showToast('Medication deleted.', 'warning');
+                renderCaregiverPage();
+            };
+            window.handleAddMedication = function (e) {
+                e.preventDefault();
+                if (!selectedPatientId) return;
+                const editId = document.getElementById('edit-med-id').value;
+                const medPayload = {
+                    name: document.getElementById('med-name').value.trim(),
+                    dosage: document.getElementById('med-dosage').value.trim(),
+                    scheduledTime: document.getElementById('med-time').value,
+                    frequency: document.getElementById('med-frequency').value,
+                    instructions: document.getElementById('med-instructions').value.trim()
+                };
+                if (editId) {
+                    const idx = store.medications.findIndex((m) => m.id === editId);
+                    if (idx !== -1) store.medications[idx] = { ...store.medications[idx], ...medPayload };
+                    showToast('Medication updated.', 'success');
+                } else {
+                    store.medications.push({
+                        id: 'm_' + Date.now(),
+                        patientId: selectedPatientId,
+                        ...medPayload,
+                        takenDate: '', status: 'Pending', takenAt: null
+                    });
+                    showToast('Medication added to patient schedule.', 'success');
+                }
+                saveStore(store);
+                cancelEditMed();
+                renderCaregiverPage();
+            };
+            window.switchCgTab = function (tab) {
+                ['overview', 'medications', 'report'].forEach((t) => {
+                    document.getElementById(`cg-panel-${t}`).classList.toggle('hidden', t !== tab);
+                    document.getElementById(`cg-tab-${t}`).className = t === tab
+                        ? 'px-2 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white text-center'
+                        : 'px-2 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 text-center';
+                });
+                renderCaregiverPage();
+            };
+            window.logoutAndReturn = function () { clearSession(); navigateToPortal('index.html'); };
+
+            document.addEventListener('DOMContentLoaded', () => {
+                renderCaregiverPage();
+            });
+        })();
+    </script>
+</body>
+</html>

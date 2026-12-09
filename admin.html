@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareGlucose & Meds | Admin Account & Assignment Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4',
+                            500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
+                            800: '#115e59', 900: '#134e4a'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { background-color: #e2e8f0; color: #0f172a; }
+        .mobile-shell { max-width: 440px; width: 100%; margin: 0 auto; min-height: 100vh; background-color: #f8fafc; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; }
+        @media (max-width: 480px) {
+            body { background-color: #f8fafc; }
+            .mobile-shell { max-width: 100%; box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="mobile-shell">
+    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-[400px] w-full pointer-events-none px-4"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-shield-halved text-lg text-teal-400"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-base font-extrabold text-slate-900">Admin Portal</h1>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-medium">Accounts & 1:1 Care Assignments</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button onclick="logoutAndReturn()" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full px-4 py-5 space-y-5">
+        <!-- Admin Banner -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3.5">
+            <div>
+                <h2 class="text-lg font-extrabold">Admin User & 1:1 Care Management</h2>
+                <p class="text-slate-300 text-xs mt-1">Manage patient and caregiver accounts and enforce strict 1:1 caregiver-to-patient assignments.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="openPatientModal()" class="px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"><i class="fa-solid fa-user-plus mr-1"></i> Add Patient</button>
+                <button onclick="openCaregiverModal()" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"><i class="fa-solid fa-user-nurse mr-1"></i> Add Caregiver</button>
+            </div>
+        </div>
+
+        <!-- Admin KPIs -->
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Patients</p><p id="adm-kpi-patients" class="text-2xl font-extrabold mt-1">0</p></div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Caregivers</p><p id="adm-kpi-caregivers" class="text-2xl font-extrabold mt-1">0</p></div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active 1:1 Links</p><p id="adm-kpi-assignments" class="text-2xl font-extrabold mt-1">0</p></div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Unassigned</p><p id="adm-kpi-unassigned" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5">
+            <button onclick="switchAdmTab('assignments')" id="adm-tab-assignments" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">1:1 Assignments</button>
+            <button onclick="switchAdmTab('patients')" id="adm-tab-patients" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Patients</button>
+            <button onclick="switchAdmTab('caregivers')" id="adm-tab-caregivers" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Caregivers</button>
+            <button onclick="switchAdmTab('notifications')" id="adm-tab-notifications" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Notifications</button>
+        </div>
+
+        <!-- Tab 1: Assignments -->
+        <div id="adm-panel-assignments" class="space-y-5">
+            <div class="space-y-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+                    <h3 class="text-base font-extrabold text-slate-900">Assign 1:1 Caregiver to Patient</h3>
+                    <p class="text-xs text-slate-500">Each caregiver can monitor only 1 active patient, and each patient can have only 1 active caregiver.</p>
+                    <form onsubmit="handleCreateAssignment(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver</label>
+                            <select id="assign-caregiver-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Patient</label>
+                            <select id="assign-patient-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Assignment Role</label>
+                            <select id="assign-role-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
+                                <option value="Primary Caregiver">Primary Caregiver</option>
+                                <option value="Clinical Nurse">Clinical Nurse</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">Create 1:1 Assignment</button>
+                    </form>
+                    <div id="admin-unassigned-callout" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+                        <p class="font-extrabold uppercase text-amber-800">Unassigned Patients & Caregivers</p>
+                        <div id="admin-unassigned-list"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div id="admin-assignment-matrix" class="grid grid-cols-1 gap-3.5"></div>
+                </div>
+            </div>
+
+            <!-- Assignment History Log -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">Assignment & Reassignment History</h3>
+                <div id="admin-assignment-history" class="divide-y divide-slate-100 text-xs"></div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Patients -->
+        <div id="adm-panel-patients" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                            <th class="py-3 px-3.5">Patient</th>
+                            <th class="py-3 px-3.5">Condition</th>
+                            <th class="py-3 px-3.5">Target</th>
+                            <th class="py-3 px-3.5">Caregiver</th>
+                            <th class="py-3 px-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-patients-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Caregivers -->
+        <div id="adm-panel-caregivers" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                            <th class="py-3 px-3.5">Caregiver</th>
+                            <th class="py-3 px-3.5">Role</th>
+                            <th class="py-3 px-3.5">Contact</th>
+                            <th class="py-3 px-3.5">Patient (1:1)</th>
+                            <th class="py-3 px-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-caregivers-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: System Notifications -->
+        <div id="adm-panel-notifications" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">System Notification Routing</h3>
+                <p class="text-xs text-slate-500">Alerts are scoped strictly to each patient's assigned caregiver.</p>
+            </div>
+            <div id="admin-notifications-list" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+    </main>
+    </div>
+
+    <!-- Patient Modal -->
+    <div id="patient-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="patient-modal-title" class="text-lg font-extrabold mb-4">Add Patient</h3>
+            <form onsubmit="savePatient(event)" class="space-y-3.5">
+                <input type="hidden" id="edit-patient-id">
+                <div>
+                    <label for="pat-name" class="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name</label>
+                    <input type="text" id="pat-name" required placeholder="e.g., Elena Santos" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="pat-age" class="block text-xs font-bold uppercase text-slate-600 mb-1">Age</label>
+                        <input type="number" id="pat-age" required value="70" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="pat-min" class="block text-xs font-bold uppercase text-slate-600 mb-1">Min Glucose</label>
+                        <input type="number" id="pat-min" required value="70" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="pat-max" class="block text-xs font-bold uppercase text-slate-600 mb-1">Max Glucose</label>
+                        <input type="number" id="pat-max" required value="130" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label for="pat-diag" class="block text-xs font-bold uppercase text-slate-600 mb-1">Diagnosis / Health Condition</label>
+                    <input type="text" id="pat-diag" placeholder="e.g., Type 2 Diabetes & Hypertension" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePatientModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Caregiver Modal -->
+    <div id="caregiver-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="caregiver-modal-title" class="text-lg font-extrabold mb-4">Add Caregiver</h3>
+            <form onsubmit="saveCaregiver(event)" class="space-y-3.5">
+                <input type="hidden" id="edit-caregiver-id">
+                <div>
+                    <label for="cg-name" class="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name</label>
+                    <input type="text" id="cg-name" required placeholder="e.g., Maria Santos" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label for="cg-rel" class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver Role / Specialization</label>
+                    <input type="text" id="cg-rel" required placeholder="e.g., Certified Caregiver, Home Health Nurse" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label for="cg-email" class="block text-xs font-bold uppercase text-slate-600 mb-1">Email Address</label>
+                    <input type="email" id="cg-email" required placeholder="e.g., maria@example.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label for="cg-phone" class="block text-xs font-bold uppercase text-slate-600 mb-1">Phone Number</label>
+                    <input type="text" id="cg-phone" required placeholder="e.g., (555) 234-5678" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCaregiverModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SQL Schema Modal -->
+    <div id="schema-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-extrabold text-base">9-Table Relational SQL Schema</h3>
+                <button onclick="closeSchemaModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto bg-slate-950 text-slate-100 font-mono text-xs">
+<pre>CREATE TABLE admins (admin_id INT PRIMARY KEY, full_name VARCHAR(120), email VARCHAR(150));
+CREATE TABLE patients (patient_id INT PRIMARY KEY, full_name VARCHAR(120), age INT, target_glucose_min INT, target_glucose_max INT);
+CREATE TABLE caregivers (caregiver_id INT PRIMARY KEY, full_name VARCHAR(120), relationship VARCHAR(60), email VARCHAR(150));
+CREATE TABLE caregiver_patient_assignments (assignment_id INT PRIMARY KEY, caregiver_id INT, patient_id INT, assignment_role VARCHAR(60));
+CREATE TABLE glucose_readings (reading_id INT PRIMARY KEY, patient_id INT, glucose_mg_dl INT, timing_context VARCHAR(40), status_flag VARCHAR(20));
+CREATE TABLE medications (medication_id INT PRIMARY KEY, patient_id INT, medication_name VARCHAR(120), dosage VARCHAR(60), scheduled_time TIME);
+CREATE TABLE medication_logs (log_id INT PRIMARY KEY, medication_id INT, patient_id INT, log_date DATE, status VARCHAR(20));
+CREATE TABLE alerts (alert_id INT PRIMARY KEY, patient_id INT, alert_type VARCHAR(40), severity VARCHAR(20), message TEXT, is_resolved BOOLEAN);
+CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_date DATE, avg_glucose DECIMAL(5,1), medication_adherence_pct DECIMAL(5,2));</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const STORAGE_KEY = 'careglucose_meds_shared_v1';
+            const SESSION_KEY = 'careglucose_meds_session_v1';
+
+            function getTodayDateStr() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function getDefaultStore() {
+                const today = getTodayDateStr();
+                const now = Date.now();
+                return {
+                    patients: [
+                        { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
+                        { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
+                        { id: 'p3', fullName: 'Clara Reyes', age: 68, targetMin: 70, targetMax: 130, diagnosis: 'Pre-Diabetes & Cardiac Care', status: 'Active' }
+                    ],
+                    caregivers: [
+                        { id: 'c1', fullName: 'Maria Gomez', relationship: 'Certified Caregiver', email: 'maria.gomez@careclinic.org', phone: '(555) 234-5678', status: 'Active' },
+                        { id: 'c2', fullName: 'David Alvarez', relationship: 'Senior Care Specialist', email: 'david.alvarez@careclinic.org', phone: '(555) 876-5432', status: 'Active' },
+                        { id: 'c3', fullName: 'Nurse Hannah Cruz, RN', relationship: 'Home Health Nurse', email: 'hannah.cruz@clinic.org', phone: '(555) 390-1122', status: 'Active' }
+                    ],
+                    assignments: [
+                        { id: 'asg1', caregiverId: 'c1', patientId: 'p1', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 10).toISOString(), endedAt: null },
+                        { id: 'asg3', caregiverId: 'c2', patientId: 'p2', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 8).toISOString(), endedAt: null }
+                    ],
+                    glucoseReadings: [
+                        { id: 'g1', patientId: 'p1', value: 112, context: 'Fasting', status: 'Normal', notes: 'Morning reading before breakfast', timestamp: new Date(now - 3600000 * 5).toISOString(), dateStr: today },
+                        { id: 'g2', patientId: 'p1', value: 194, context: 'After Meal', status: 'High', notes: 'Had sweet rice porridge', timestamp: new Date(now - 3600000 * 2).toISOString(), dateStr: today },
+                        { id: 'g3', patientId: 'p2', value: 124, context: 'Before Meal', status: 'Normal', notes: 'Feeling steady', timestamp: new Date(now - 3600000 * 3).toISOString(), dateStr: today }
+                    ],
+                    medications: [
+                        { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    alerts: [
+                        { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
+                    ],
+                    dailyUpdates: [
+                        { id: 'u1', patientId: 'p1', category: 'Patient Check-In', title: 'Walked 15 Mins 🚶‍♀️', tone: 'activity', dateStr: today, timestamp: new Date(now - 3600000 * 3).toISOString() }
+                    ]
+                };
+            }
+
+            function sanitizeAssignments(storeObj) {
+                const seenPatients = new Set();
+                const seenCaregivers = new Set();
+                (storeObj.assignments || []).forEach((a) => {
+                    if ((a.status || 'Active') === 'Active') {
+                        if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
+                            a.status = 'Ended';
+                            a.endedAt = a.endedAt || new Date().toISOString();
+                        } else {
+                            seenPatients.add(a.patientId);
+                            seenCaregivers.add(a.caregiverId);
+                        }
+                    }
+                });
+                return storeObj;
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(raw) });
+                } catch (_) {}
+                try {
+                    if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
+                        return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) });
+                    }
+                } catch (_) {}
+                return sanitizeAssignments(getDefaultStore());
+            }
+
+            function saveStore(nextStore) {
+                sanitizeAssignments(nextStore);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore)); } catch (_) {}
+                try { window.name = 'CAREGLUCOSE_STATE:' + JSON.stringify(nextStore); } catch (_) {}
+            }
+
+            const store = loadStore();
+            saveStore(store);
+
+            function clearSession() {
+                window.__CAREGLUCOSE_SESSION__ = null;
+                try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+            }
+
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const styles = {
+                    success: 'bg-emerald-800 border-emerald-600 text-white',
+                    warning: 'bg-amber-700 border-amber-500 text-white',
+                    danger: 'bg-rose-700 border-rose-500 text-white',
+                    info: 'bg-slate-900 border-slate-700 text-white'
+                };
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-xl text-sm font-semibold ${styles[type] || styles.info}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3400);
+            }
+
+            function navigateToPortal(fileName) {
+                const isHttpOrFile = window.location.protocol === 'http:' || window.location.protocol === 'https:' || window.location.protocol === 'file:';
+                if (isHttpOrFile && !window.location.pathname.endsWith('srcdoc')) {
+                    window.location.href = fileName;
+                } else {
+                    showToast(`Opening "${fileName}" — switch to that file in your workspace to view it.`, 'info');
+                }
+            }
+
+            function renderAdmin() {
+                const activeAssignments = store.assignments.filter((a) => (a.status || 'Active') === 'Active');
+                const unassignedPatients = store.patients.filter((p) => !activeAssignments.some((a) => a.patientId === p.id));
+                const unassignedCaregivers = store.caregivers.filter((c) => !activeAssignments.some((a) => a.caregiverId === c.id));
+
+                document.getElementById('adm-kpi-patients').textContent = store.patients.length;
+                document.getElementById('adm-kpi-caregivers').textContent = store.caregivers.length;
+                document.getElementById('adm-kpi-assignments').textContent = activeAssignments.length;
+                document.getElementById('adm-kpi-unassigned').textContent = unassignedPatients.length + unassignedCaregivers.length;
+
+                document.getElementById('assign-caregiver-select').innerHTML = store.caregivers.map((c) => `<option value="${c.id}">${c.fullName}</option>`).join('');
+                document.getElementById('assign-patient-select').innerHTML = store.patients.map((p) => `<option value="${p.id}">${p.fullName} (Age ${p.age})</option>`).join('');
+
+                const unBox = document.getElementById('admin-unassigned-callout');
+                if (unassignedPatients.length || unassignedCaregivers.length) {
+                    unBox.classList.remove('hidden');
+                    document.getElementById('admin-unassigned-list').innerHTML = [
+                        ...unassignedPatients.map((p) => `<p>• Patient: <strong>${p.fullName}</strong></p>`),
+                        ...unassignedCaregivers.map((c) => `<p>• Caregiver: <strong>${c.fullName}</strong></p>`)
+                    ].join('');
+                } else {
+                    unBox.classList.add('hidden');
+                }
+
+                document.getElementById('admin-assignment-matrix').innerHTML = store.caregivers.map((cg) => {
+                    const link = activeAssignments.find((a) => a.caregiverId === cg.id);
+                    const pat = link ? store.patients.find((p) => p.id === link.patientId) : null;
+                    return `<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div><p class="text-xs font-bold text-indigo-700">${cg.relationship}</p><h4 class="text-base font-extrabold">${cg.fullName}</h4><p class="text-xs text-slate-500">${cg.email}</p></div>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${link ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${link ? '1:1 Active' : 'Unassigned'}</span>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100">
+                            ${link ? `<div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-xs">
+                                <span class="font-bold text-teal-950">${pat?.fullName || 'Patient'} (${link.role})</span>
+                                <button onclick="unassign('${link.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold">End / Reassign</button>
+                            </div>` : '<p class="text-xs text-slate-400 italic">No active patient assigned (1:1 slot available).</p>'}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                document.getElementById('admin-assignment-history').innerHTML = [...store.assignments].reverse().map((a) => {
+                    const cg = store.caregivers.find((c) => c.id === a.caregiverId);
+                    const pat = store.patients.find((p) => p.id === a.patientId);
+                    const isActive = (a.status || 'Active') === 'Active';
+                    return `<div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-800">Caregiver <strong>${cg?.fullName || a.caregiverId}</strong> &rarr; Patient <strong>${pat?.fullName || a.patientId}</strong> (${a.role})</span>
+                        <span class="px-2 py-0.5 rounded-full font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${isActive ? 'Active' : 'Ended'}</span>
+                    </div>`;
+                }).join('');
+
+                document.getElementById('admin-patients-tbody').innerHTML = store.patients.map((p) => {
+                    const link = activeAssignments.find((a) => a.patientId === p.id);
+                    const cg = link ? store.caregivers.find((c) => c.id === link.caregiverId) : null;
+                    return `<tr>
+                        <td class="py-3.5 px-5 font-bold">${p.fullName} <span class="text-xs text-slate-400">(${p.age})</span></td>
+                        <td class="py-3.5 px-5 text-slate-600">${p.diagnosis || 'Diabetes Care'}</td>
+                        <td class="py-3.5 px-5 font-bold text-teal-800">${p.targetMin || 70}–${p.targetMax || 130}</td>
+                        <td class="py-3.5 px-5">${cg ? cg.fullName : '<span class="text-amber-700 font-bold">Unassigned</span>'}</td>
+                        <td class="py-3.5 px-5 text-right space-x-2">
+                            <button onclick="openPatientModal('${p.id}')" class="text-teal-700 font-bold text-xs">Edit</button>
+                            <button onclick="delPatient('${p.id}')" class="text-rose-600 font-bold text-xs">Delete</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                document.getElementById('admin-caregivers-tbody').innerHTML = store.caregivers.map((c) => {
+                    const link = activeAssignments.find((a) => a.caregiverId === c.id);
+                    const pat = link ? store.patients.find((p) => p.id === link.patientId) : null;
+                    return `<tr>
+                        <td class="py-3.5 px-5 font-bold">${c.fullName}</td>
+                        <td class="py-3.5 px-5">${c.relationship}</td>
+                        <td class="py-3.5 px-5 text-slate-600">${c.email}</td>
+                        <td class="py-3.5 px-5">${pat ? pat.fullName : 'None (Available)'}</td>
+                        <td class="py-3.5 px-5 text-right space-x-2">
+                            <button onclick="openCaregiverModal('${c.id}')" class="text-indigo-700 font-bold text-xs">Edit</button>
+                            <button onclick="delCaregiver('${c.id}')" class="text-rose-600 font-bold text-xs">Delete</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                document.getElementById('admin-notifications-list').innerHTML = store.alerts.length
+                    ? store.alerts.map((al) => {
+                        const pat = store.patients.find((p) => p.id === al.patientId);
+                        const link = activeAssignments.find((a) => a.patientId === al.patientId);
+                        const cg = link ? store.caregivers.find((c) => c.id === link.caregiverId) : null;
+                        return `<div class="py-3 flex flex-wrap items-center justify-between gap-2">
+                            <div><p class="font-bold text-slate-900">${al.message}</p><p class="text-xs text-slate-500">Patient: ${pat?.fullName || al.patientId} • Routed Caregiver: <strong>${cg?.fullName || 'Unassigned'}</strong></p></div>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${al.isResolved ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-800'}">${al.isResolved ? 'Resolved' : 'Active'}</span>
+                        </div>`;
+                    }).join('')
+                    : '<p class="text-sm text-slate-400">No system alerts logged.</p>';
+            }
+
+            window.handleCreateAssignment = function (e) {
+                e.preventDefault();
+                const caregiverId = document.getElementById('assign-caregiver-select').value;
+                const patientId = document.getElementById('assign-patient-select').value;
+                const role = document.getElementById('assign-role-select').value;
+
+                const activeAssignments = store.assignments.filter((a) => (a.status || 'Active') === 'Active');
+                if (activeAssignments.some((a) => a.caregiverId === caregiverId && a.patientId === patientId)) {
+                    showToast('Duplicate 1:1 assignment prevented.', 'warning');
+                    return;
+                }
+                if (activeAssignments.some((a) => a.caregiverId === caregiverId)) {
+                    showToast('1:1 Rule: This caregiver already has an active patient. End/reassign first.', 'warning');
+                    return;
+                }
+                if (activeAssignments.some((a) => a.patientId === patientId)) {
+                    showToast('1:1 Rule: This patient already has an active caregiver. End/reassign first.', 'warning');
+                    return;
+                }
+
+                store.assignments.push({
+                    id: 'asg_' + Date.now(),
+                    caregiverId,
+                    patientId,
+                    role,
+                    status: 'Active',
+                    assignedAt: new Date().toISOString(),
+                    endedAt: null
+                });
+                saveStore(store);
+                showToast('1:1 caregiver-to-patient assignment created!', 'success');
+                renderAdmin();
+            };
+
+            window.unassign = function (id) {
+                const asg = store.assignments.find((a) => a.id === id);
+                if (asg) {
+                    asg.status = 'Ended';
+                    asg.endedAt = new Date().toISOString();
+                }
+                saveStore(store);
+                showToast('Assignment ended and recorded in reassignment history.', 'warning');
+                renderAdmin();
+            };
+
+            window.openPatientModal = function (id = null) {
+                document.getElementById('patient-modal').classList.remove('hidden');
+                if (id) {
+                    const p = store.patients.find((x) => x.id === id);
+                    document.getElementById('edit-patient-id').value = p.id;
+                    document.getElementById('pat-name').value = p.fullName;
+                    document.getElementById('pat-age').value = p.age;
+                    document.getElementById('pat-min').value = p.targetMin || 70;
+                    document.getElementById('pat-max').value = p.targetMax || 130;
+                    document.getElementById('pat-diag').value = p.diagnosis || '';
+                } else {
+                    document.getElementById('edit-patient-id').value = '';
+                    document.getElementById('pat-name').value = '';
+                    document.getElementById('pat-diag').value = '';
+                }
+            };
+            window.closePatientModal = function () { document.getElementById('patient-modal').classList.add('hidden'); };
+            window.savePatient = function (e) {
+                e.preventDefault();
+                const id = document.getElementById('edit-patient-id').value;
+                const data = {
+                    fullName: document.getElementById('pat-name').value.trim(),
+                    age: Number(document.getElementById('pat-age').value),
+                    targetMin: Number(document.getElementById('pat-min').value),
+                    targetMax: Number(document.getElementById('pat-max').value),
+                    diagnosis: document.getElementById('pat-diag').value.trim() || 'Type 2 Diabetes',
+                    status: 'Active'
+                };
+                if (id) {
+                    const idx = store.patients.findIndex((p) => p.id === id);
+                    if (idx !== -1) store.patients[idx] = { ...store.patients[idx], ...data };
+                } else {
+                    store.patients.push({ id: 'p_' + Date.now(), ...data });
+                }
+                saveStore(store);
+                closePatientModal();
+                showToast('Patient account saved.', 'success');
+                renderAdmin();
+            };
+            window.delPatient = function (id) {
+                store.patients = store.patients.filter((p) => p.id !== id);
+                store.assignments.forEach((a) => { if (a.patientId === id) { a.status = 'Ended'; a.endedAt = new Date().toISOString(); } });
+                saveStore(store);
+                showToast('Patient deleted.', 'warning');
+                renderAdmin();
+            };
+
+            window.openCaregiverModal = function (id = null) {
+                document.getElementById('caregiver-modal').classList.remove('hidden');
+                if (id) {
+                    const c = store.caregivers.find((x) => x.id === id);
+                    document.getElementById('edit-caregiver-id').value = c.id;
+                    document.getElementById('cg-name').value = c.fullName;
+                    document.getElementById('cg-rel').value = c.relationship;
+                    document.getElementById('cg-email').value = c.email;
+                    document.getElementById('cg-phone').value = c.phone;
+                } else {
+                    document.getElementById('edit-caregiver-id').value = '';
+                    document.getElementById('cg-name').value = '';
+                    document.getElementById('cg-email').value = '';
+                    document.getElementById('cg-phone').value = '';
+                }
+            };
+            window.closeCaregiverModal = function () { document.getElementById('caregiver-modal').classList.add('hidden'); };
+            window.saveCaregiver = function (e) {
+                e.preventDefault();
+                const id = document.getElementById('edit-caregiver-id').value;
+                const data = {
+                    fullName: document.getElementById('cg-name').value.trim(),
+                    relationship: document.getElementById('cg-rel').value.trim(),
+                    email: document.getElementById('cg-email').value.trim(),
+                    phone: document.getElementById('cg-phone').value.trim(),
+                    status: 'Active'
+                };
+                if (id) {
+                    const idx = store.caregivers.findIndex((c) => c.id === id);
+                    if (idx !== -1) store.caregivers[idx] = { ...store.caregivers[idx], ...data };
+                } else {
+                    store.caregivers.push({ id: 'c_' + Date.now(), ...data });
+                }
+                saveStore(store);
+                closeCaregiverModal();
+                showToast('Caregiver account saved.', 'success');
+                renderAdmin();
+            };
+            window.delCaregiver = function (id) {
+                store.caregivers = store.caregivers.filter((c) => c.id !== id);
+                store.assignments.forEach((a) => { if (a.caregiverId === id) { a.status = 'Ended'; a.endedAt = new Date().toISOString(); } });
+                saveStore(store);
+                showToast('Caregiver deleted.', 'warning');
+                renderAdmin();
+            };
+
+            window.switchAdmTab = function (tab) {
+                ['assignments', 'patients', 'caregivers', 'notifications'].forEach((t) => {
+                    document.getElementById(`adm-panel-${t}`).classList.toggle('hidden', t !== tab);
+                    document.getElementById(`adm-tab-${t}`).className = t === tab
+                        ? 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+                        : 'px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100';
+                });
+            };
+            window.openSchemaModal = function () { document.getElementById('schema-modal').classList.remove('hidden'); };
+            window.closeSchemaModal = function () { document.getElementById('schema-modal').classList.add('hidden'); };
+            window.logoutAndReturn = function () { clearSession(); navigateToPortal('index.html'); };
+
+            document.addEventListener('DOMContentLoaded', renderAdmin);
+        })();
+    </script>
+</body>
+</html>

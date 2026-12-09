@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareConnect | Patient Senior Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4',
+                            500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
+                            800: '#115e59', 900: '#134e4a'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { background-color: #e2e8f0; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        .mobile-shell { max-width: 440px; width: 100%; margin: 0 auto; min-height: 100vh; background-color: #f8fafc; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; }
+        @media (max-width: 480px) {
+            body { background-color: #f8fafc; }
+            .mobile-shell { max-width: 100%; box-shadow: none; }
+        }
+        .senior-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+        .senior-card:active { transform: scale(0.99); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="mobile-shell">
+    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-[400px] w-full pointer-events-none px-4"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="px-4 py-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-md shadow-teal-600/20">
+                        <i class="fa-solid fa-heart-pulse text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-extrabold text-slate-900">CareConnect</h1>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">Patient</span>
+                        </div>
+                        <p id="patient-header-sub" class="text-[11px] text-slate-500 font-medium truncate max-w-[210px]">Loading patient profile...</p>
+                    </div>
+                </div>
+                <button onclick="logoutAndReturn()" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shrink-0">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+            <select id="select-active-patient" onchange="changeActivePatient(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-teal-600"></select>
+        </div>
+    </header>
+
+    <!-- Patient Content -->
+    <main class="flex-1 w-full px-4 py-5 space-y-5">
+        <!-- Greeting Banner -->
+        <div class="bg-gradient-to-r from-teal-700 to-teal-600 rounded-2xl p-5 text-white shadow-lg space-y-4">
+            <div>
+                <p id="patient-date-display" class="text-teal-100 text-xs font-medium mb-1">Today's Health Check-In</p>
+                <h2 id="patient-greeting-heading" class="text-2xl font-extrabold tracking-tight">Good Day! 👋</h2>
+                <p class="text-teal-50 text-xs mt-1.5">Tap the large buttons below to log blood sugar, check off medicines, or send a check-in.</p>
+            </div>
+            <div class="bg-white/15 backdrop-blur-sm border border-white/25 rounded-2xl p-3.5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-teal-100 font-bold">Latest Blood Sugar</p>
+                    <p id="patient-latest-glucose" class="text-2xl font-extrabold mt-0.5">-- <span class="text-sm font-normal">mg/dL</span></p>
+                </div>
+                <span id="patient-latest-status" class="px-3 py-1 rounded-full text-xs font-bold bg-white text-teal-800">No readings yet</span>
+            </div>
+        </div>
+
+        <div class="space-y-5">
+            <!-- Blood Glucose Logger -->
+            <div class="bg-white rounded-2xl border-2 border-teal-600/30 p-5 shadow-md">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-droplet"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Log Blood Sugar</h3>
+                        <p class="text-xs text-slate-600">Enter the number from your meter</p>
+                    </div>
+                </div>
+
+                <form onsubmit="handleGlucoseSubmit(event)" class="space-y-4">
+                    <div>
+                        <label for="glucose-value" class="block text-sm font-bold text-slate-800 mb-1.5">Blood Sugar Level (mg/dL)</label>
+                        <div class="relative">
+                            <input type="number" id="glucose-value" min="20" max="600" required placeholder="e.g. 115" class="w-full text-3xl font-extrabold text-slate-900 bg-slate-50 border-2 border-slate-300 focus:border-teal-600 focus:bg-white rounded-2xl px-4 py-3.5 outline-none transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">mg/dL</span>
+                        </div>
+                        <div id="live-glucose-preview" class="mt-2 text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-teal-600"></i>
+                            <span id="patient-target-range-hint">Target safe range: 70 – 130 mg/dL</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">When did you test?</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer"><input type="radio" name="glucose-context" value="Fasting" class="peer sr-only" checked><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-teal-600 peer-checked:bg-teal-50 peer-checked:text-teal-900 font-bold text-center text-sm">🌅 Fasting</div></label>
+                            <label class="cursor-pointer"><input type="radio" name="glucose-context" value="Before Meal" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-teal-600 peer-checked:bg-teal-50 peer-checked:text-teal-900 font-bold text-center text-sm">🍽️ Before Meal</div></label>
+                            <label class="cursor-pointer"><input type="radio" name="glucose-context" value="After Meal" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-teal-600 peer-checked:bg-teal-50 peer-checked:text-teal-900 font-bold text-center text-sm">🥗 After Meal</div></label>
+                            <label class="cursor-pointer"><input type="radio" name="glucose-context" value="Bedtime" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-teal-600 peer-checked:bg-teal-50 peer-checked:text-teal-900 font-bold text-center text-sm">🌙 Bedtime</div></label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="glucose-notes" class="block text-sm font-bold text-slate-800 mb-1">Notes (Optional)</label>
+                        <input type="text" id="glucose-notes" placeholder="e.g., After oatmeal breakfast" class="w-full text-sm bg-slate-50 border-2 border-slate-300 focus:border-teal-600 focus:bg-white rounded-xl px-3.5 py-2.5 outline-none transition">
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-lg font-extrabold shadow-lg shadow-teal-600/30 flex items-center justify-center gap-2.5 transition">
+                        <i class="fa-solid fa-check-circle text-xl"></i>
+                        <span>Save Blood Sugar</span>
+                    </button>
+                </form>
+
+                <div class="mt-5 pt-4 border-t border-slate-200">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Your Last 3 Readings</h4>
+                    <div id="patient-recent-readings" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- Medications -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-pills"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Medication Schedule</h3>
+                            <p class="text-xs text-slate-600">Tap <strong class="text-emerald-700">"I Took It"</strong> or <strong class="text-rose-700">"Skip"</strong></p>
+                        </div>
+                    </div>
+                    <span id="patient-med-progress" class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 font-extrabold text-xs border border-teal-200 shrink-0">0 / 0 Taken</span>
+                </div>
+                <div id="patient-meds-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Daily Check-Ins -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-face-smile"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">How Are You Feeling?</h3>
+                        <p class="text-xs text-slate-600">Tap to send an update to your caregiver</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="logDailyCheckin('Feeling Great 😊', 'good')" class="senior-card p-3.5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">😊</span>
+                        <span class="text-sm font-bold text-slate-800">Feeling Great</span>
+                    </button>
+                    <button onclick="logDailyCheckin('Walked 15 Mins 🚶‍♀️', 'activity')" class="senior-card p-3.5 rounded-2xl border-2 border-slate-200 hover:border-teal-500 hover:bg-teal-50 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">🚶‍♀️</span>
+                        <span class="text-sm font-bold text-slate-800">Walked 15 Mins</span>
+                    </button>
+                    <button onclick="logDailyCheckin('Ate Healthy Meal 🥗', 'activity')" class="senior-card p-3.5 rounded-2xl border-2 border-slate-200 hover:border-teal-500 hover:bg-teal-50 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">🥗</span>
+                        <span class="text-sm font-bold text-slate-800">Healthy Meal</span>
+                    </button>
+                    <button onclick="logDailyCheckin('Feeling Tired 😴', 'symptom')" class="senior-card p-3.5 rounded-2xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">😴</span>
+                        <span class="text-sm font-bold text-slate-800">Feeling Tired</span>
+                    </button>
+                    <button onclick="logDailyCheckin('Feeling Dizzy 💫', 'alert')" class="senior-card p-3.5 rounded-2xl border-2 border-rose-200 bg-rose-50/40 hover:border-rose-500 hover:bg-rose-50 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">💫</span>
+                        <span class="text-sm font-bold text-rose-800">Feeling Dizzy</span>
+                    </button>
+                    <button onclick="logDailyCheckin('Need Help / Call Me 📞', 'alert')" class="senior-card p-3.5 rounded-2xl border-2 border-rose-300 bg-rose-50 hover:border-rose-600 hover:bg-rose-100 flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span class="text-2xl">📞</span>
+                        <span class="text-sm font-bold text-rose-900">Call Me Please</span>
+                    </button>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Your Check-Ins Today</p>
+                    <div id="patient-checkin-history" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Health History Viewing -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Your Health History</h3>
+                        <p class="text-xs text-slate-600">Recent blood glucose, meds & check-ins</p>
+                    </div>
+                </div>
+                <div id="patient-health-history" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            </div>
+        </div>
+    </main>
+    </div>
+
+    <script>
+        (function () {
+            const STORAGE_KEY = 'careglucose_meds_shared_v1';
+            const SESSION_KEY = 'careglucose_meds_session_v1';
+
+            function getTodayDateStr() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatTime(isoStr) {
+                if (!isoStr) return '--:--';
+                const d = new Date(isoStr);
+                return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function getDefaultStore() {
+                const today = getTodayDateStr();
+                const now = Date.now();
+                return {
+                    patients: [
+                        { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
+                        { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
+                        { id: 'p3', fullName: 'Clara Reyes', age: 68, targetMin: 70, targetMax: 130, diagnosis: 'Pre-Diabetes & Cardiac Care', status: 'Active' }
+                    ],
+                    caregivers: [
+                        { id: 'c1', fullName: 'Maria Gomez', relationship: 'Certified Caregiver', email: 'maria.gomez@careclinic.org', phone: '(555) 234-5678', status: 'Active' },
+                        { id: 'c2', fullName: 'David Alvarez', relationship: 'Senior Care Specialist', email: 'david.alvarez@careclinic.org', phone: '(555) 876-5432', status: 'Active' },
+                        { id: 'c3', fullName: 'Nurse Hannah Cruz, RN', relationship: 'Home Health Nurse', email: 'hannah.cruz@clinic.org', phone: '(555) 390-1122', status: 'Active' }
+                    ],
+                    assignments: [
+                        { id: 'asg1', caregiverId: 'c1', patientId: 'p1', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 10).toISOString(), endedAt: null },
+                        { id: 'asg3', caregiverId: 'c2', patientId: 'p2', role: 'Primary Caregiver', status: 'Active', assignedAt: new Date(now - 86400000 * 8).toISOString(), endedAt: null }
+                    ],
+                    glucoseReadings: [
+                        { id: 'g1', patientId: 'p1', value: 112, context: 'Fasting', status: 'Normal', notes: 'Morning reading before breakfast', timestamp: new Date(now - 3600000 * 5).toISOString(), dateStr: today },
+                        { id: 'g2', patientId: 'p1', value: 194, context: 'After Meal', status: 'High', notes: 'Had sweet rice porridge', timestamp: new Date(now - 3600000 * 2).toISOString(), dateStr: today },
+                        { id: 'g3', patientId: 'p2', value: 124, context: 'Before Meal', status: 'Normal', notes: 'Feeling steady', timestamp: new Date(now - 3600000 * 3).toISOString(), dateStr: today }
+                    ],
+                    medications: [
+                        { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    alerts: [
+                        { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
+                    ],
+                    dailyUpdates: [
+                        { id: 'u1', patientId: 'p1', category: 'Patient Check-In', title: 'Walked 15 Mins 🚶‍♀️', tone: 'activity', dateStr: today, timestamp: new Date(now - 3600000 * 3).toISOString() }
+                    ]
+                };
+            }
+
+            function sanitizeAssignments(storeObj) {
+                const seenPatients = new Set();
+                const seenCaregivers = new Set();
+                (storeObj.assignments || []).forEach((a) => {
+                    if ((a.status || 'Active') === 'Active') {
+                        if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
+                            a.status = 'Ended';
+                            a.endedAt = a.endedAt || new Date().toISOString();
+                        } else {
+                            seenPatients.add(a.patientId);
+                            seenCaregivers.add(a.caregiverId);
+                        }
+                    }
+                });
+                return storeObj;
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(raw) });
+                } catch (_) {}
+                try {
+                    if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
+                        return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) });
+                    }
+                } catch (_) {}
+                return sanitizeAssignments(getDefaultStore());
+            }
+
+            function saveStore(nextStore) {
+                sanitizeAssignments(nextStore);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore)); } catch (_) {}
+                try { window.name = 'CAREGLUCOSE_STATE:' + JSON.stringify(nextStore); } catch (_) {}
+            }
+
+            const store = loadStore();
+            saveStore(store);
+
+            function getSession() {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY);
+                    if (raw) return JSON.parse(raw);
+                } catch (_) {}
+                return window.__CAREGLUCOSE_SESSION__ || null;
+            }
+
+            function setSession(sessionObj) {
+                window.__CAREGLUCOSE_SESSION__ = sessionObj;
+                try { localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj)); } catch (_) {}
+            }
+
+            function clearSession() {
+                window.__CAREGLUCOSE_SESSION__ = null;
+                try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+            }
+
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const styles = {
+                    success: 'bg-emerald-800 border-emerald-600 text-white',
+                    warning: 'bg-amber-700 border-amber-500 text-white',
+                    danger: 'bg-rose-700 border-rose-500 text-white',
+                    info: 'bg-slate-900 border-slate-700 text-white'
+                };
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-xl text-sm font-semibold ${styles[type] || styles.info}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3400);
+            }
+
+            function navigateToPortal(fileName) {
+                const isHttpOrFile = window.location.protocol === 'http:' || window.location.protocol === 'https:' || window.location.protocol === 'file:';
+                if (isHttpOrFile && !window.location.pathname.endsWith('srcdoc')) {
+                    window.location.href = fileName;
+                } else {
+                    showToast(`Opening "${fileName}" — switch to that file in your workspace to view it.`, 'info');
+                }
+            }
+
+            function evaluateGlucose(value, patient = null) {
+                const num = Number(value);
+                const minTarget = patient?.targetMin || 70;
+                const maxTarget = patient?.targetMax || 130;
+                if (num < 70) {
+                    return { status: 'Low', label: `Low (${num} mg/dL)`, badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isAlert: true, alertType: 'LOW_GLUCOSE', severity: 'CRITICAL' };
+                }
+                if (num > 180) {
+                    return { status: 'High', label: `High (${num} mg/dL)`, badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isAlert: true, alertType: 'HIGH_GLUCOSE', severity: 'CRITICAL' };
+                }
+                if (num > maxTarget) {
+                    return { status: 'Elevated', label: `Elevated (${num} mg/dL)`, badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', isAlert: false };
+                }
+                return { status: 'Normal', label: `Normal (${num} mg/dL)`, badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', isAlert: false };
+            }
+
+            let activePatientId = null;
+
+            function getActivePatient() {
+                if (!activePatientId && store.patients.length > 0) {
+                    const session = getSession();
+                    activePatientId = (session?.role === 'patient' && store.patients.some((p) => p.id === session.accountId))
+                        ? session.accountId
+                        : store.patients[0].id;
+                }
+                return store.patients.find((p) => p.id === activePatientId) || store.patients[0] || null;
+            }
+
+            function renderPatientPage() {
+                const pat = getActivePatient();
+                if (!pat) return;
+                activePatientId = pat.id;
+
+                document.getElementById('select-active-patient').innerHTML = store.patients.map((p) =>
+                    `<option value="${p.id}" ${p.id === pat.id ? 'selected' : ''}>${p.fullName} (Age ${p.age})</option>`
+                ).join('');
+
+                const session = getSession();
+                document.getElementById('patient-header-sub').textContent =
+                    `Active Patient: ${pat.fullName} • Session: ${session?.role === 'patient' ? session.userName : 'Preview Mode'}`;
+                document.getElementById('patient-greeting-heading').textContent = `Good Day, ${pat.fullName.split(' ')[0]}! 👋`;
+                document.getElementById('patient-target-range-hint').textContent = `Target safe range: ${pat.targetMin || 70} – ${pat.targetMax || 130} mg/dL`;
+
+                const today = getTodayDateStr();
+                const patReadings = store.glucoseReadings.filter((r) => r.patientId === pat.id);
+                const patMeds = store.medications.filter((m) => m.patientId === pat.id);
+                const patUpdates = store.dailyUpdates.filter((u) => u.patientId === pat.id);
+
+                const latestG = patReadings[0];
+                if (latestG) {
+                    const ev = evaluateGlucose(latestG.value, pat);
+                    document.getElementById('patient-latest-glucose').innerHTML = `${latestG.value} <span class="text-base font-normal">mg/dL</span>`;
+                    document.getElementById('patient-latest-status').textContent = `${ev.status} • ${formatTime(latestG.timestamp)}`;
+                } else {
+                    document.getElementById('patient-latest-glucose').innerHTML = `-- <span class="text-base font-normal">mg/dL</span>`;
+                    document.getElementById('patient-latest-status').textContent = 'No readings yet';
+                }
+
+                document.getElementById('patient-recent-readings').innerHTML = patReadings.slice(0, 3).map((r) => {
+                    const ev = evaluateGlucose(r.value, pat);
+                    return `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div><span class="text-lg font-extrabold text-slate-900">${r.value} mg/dL</span><span class="text-sm text-slate-500 ml-2">${r.context}</span></div>
+                        <div class="text-right"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${ev.badgeClass}">${ev.status}</span><p class="text-xs text-slate-400 mt-0.5">${formatTime(r.timestamp)}</p></div>
+                    </div>`;
+                }).join('') || '<p class="text-sm text-slate-400">No readings logged yet.</p>';
+
+                let takenCount = 0;
+                document.getElementById('patient-meds-list').innerHTML = patMeds.map((med) => {
+                    const isTaken = med.takenDate === today && med.status === 'Taken';
+                    const isMissed = med.takenDate === today && med.status === 'Missed';
+                    if (isTaken) takenCount++;
+                    const cardStyle = isTaken ? 'border-emerald-300 bg-emerald-50/50' : (isMissed ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-white');
+                    const badgeHtml = isTaken
+                        ? `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 text-white">Taken at ${formatTime(med.takenAt)}</span>`
+                        : (isMissed
+                            ? `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-600 text-white">Skipped</span>`
+                            : `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800">Due at ${med.scheduledTime}</span>`);
+
+                    return `<div class="p-5 rounded-2xl border-2 ${cardStyle} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h4 class="text-xl font-extrabold text-slate-900">${med.name}</h4>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-sm">${med.dosage}</span>
+                                ${badgeHtml}
+                            </div>
+                            <p class="text-base text-slate-600">${med.instructions || med.frequency}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <button onclick="markMedicationStatus('${med.id}', 'Taken')" class="px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg shadow-sm"><i class="fa-solid fa-check mr-1"></i> I Took It</button>
+                            <button onclick="markMedicationStatus('${med.id}', 'Missed')" class="px-4 py-3.5 rounded-xl border-2 border-slate-300 hover:border-rose-400 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-base">Skip</button>
+                        </div>
+                    </div>`;
+                }).join('') || '<p class="text-slate-500">No medications scheduled.</p>';
+
+                document.getElementById('patient-med-progress').textContent = `${takenCount} / ${patMeds.length} Taken`;
+
+                const todayCheckins = patUpdates.filter((u) => u.category === 'Patient Check-In' && u.dateStr === today);
+                document.getElementById('patient-checkin-history').innerHTML = todayCheckins.length
+                    ? todayCheckins.map((c) => `<span class="px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm font-bold">${c.title} <span class="text-xs font-normal text-indigo-600 ml-1">${formatTime(c.timestamp)}</span></span>`).join('')
+                    : '<span class="text-sm text-slate-400">No check-ins logged yet today.</span>';
+
+                // Render combined Health History for Patient
+                const historyItems = [
+                    ...patReadings.map((r) => ({ ts: r.timestamp, tag: 'Blood Glucose', text: `${r.value} mg/dL (${r.context}) — ${r.status}`, cls: 'bg-rose-50 border-rose-200 text-rose-950' })),
+                    ...patMeds.filter((m) => m.takenAt).map((m) => ({ ts: m.takenAt, tag: 'Medication', text: `${m.name} (${m.dosage}) marked ${m.status}`, cls: 'bg-emerald-50 border-emerald-200 text-emerald-950' })),
+                    ...patUpdates.map((u) => ({ ts: u.timestamp, tag: 'Check-In', text: u.title, cls: 'bg-indigo-50 border-indigo-200 text-indigo-950' }))
+                ].sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 10);
+
+                document.getElementById('patient-health-history').innerHTML = historyItems.length
+                    ? historyItems.map((item) => `<div class="p-3.5 rounded-xl border ${item.cls} flex items-center justify-between gap-3">
+                        <div><span class="text-xs font-extrabold uppercase tracking-wider opacity-75">${item.tag}</span><p class="text-base font-bold">${item.text}</p></div>
+                        <span class="text-xs font-semibold opacity-75 shrink-0">${formatTime(item.ts)}</span>
+                    </div>`).join('')
+                    : '<p class="text-sm text-slate-400">No health history entries yet.</p>';
+            }
+
+            document.getElementById('glucose-value').addEventListener('input', (e) => {
+                const val = Number(e.target.value);
+                const pat = getActivePatient();
+                const preview = document.getElementById('live-glucose-preview');
+                if (!val) {
+                    preview.innerHTML = `<i class="fa-solid fa-circle-info text-teal-600"></i> <span>Target safe range: ${pat?.targetMin || 70} – ${pat?.targetMax || 130} mg/dL</span>`;
+                    return;
+                }
+                const ev = evaluateGlucose(val, pat);
+                preview.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${ev.badgeClass}">${ev.label}</span>`;
+            });
+
+            window.changeActivePatient = function (id) {
+                activePatientId = id;
+                const pat = store.patients.find((p) => p.id === id);
+                if (pat) setSession({ role: 'patient', accountId: pat.id, userName: pat.fullName });
+                renderPatientPage();
+            };
+
+            window.handleGlucoseSubmit = function (e) {
+                e.preventDefault();
+                const pat = getActivePatient();
+                if (!pat) return;
+                const mgdl = Number(document.getElementById('glucose-value').value);
+                const context = document.querySelector('input[name="glucose-context"]:checked').value;
+                const notes = document.getElementById('glucose-notes').value.trim();
+                const ev = evaluateGlucose(mgdl, pat);
+                const nowIso = new Date().toISOString();
+
+                store.glucoseReadings.unshift({
+                    id: 'g_' + Date.now(), patientId: pat.id, value: mgdl, context, status: ev.status, notes, timestamp: nowIso, dateStr: getTodayDateStr()
+                });
+                if (ev.isAlert) {
+                    store.alerts.unshift({
+                        id: 'al_' + Date.now(), patientId: pat.id, type: ev.alertType, severity: ev.severity,
+                        message: `${ev.label} Alert: ${pat.fullName} logged ${mgdl} mg/dL (${context}).`, isResolved: false, timestamp: nowIso
+                    });
+                    saveStore(store);
+                    showToast(`Saved ${mgdl} mg/dL. Alert sent to assigned caregiver!`, 'danger');
+                } else {
+                    saveStore(store);
+                    showToast(`Saved ${mgdl} mg/dL for ${pat.fullName}!`, 'success');
+                }
+                document.getElementById('glucose-value').value = '';
+                document.getElementById('glucose-notes').value = '';
+                renderPatientPage();
+            };
+
+            window.markMedicationStatus = function (medId, status) {
+                const med = store.medications.find((m) => m.id === medId);
+                if (!med) return;
+                const pat = store.patients.find((p) => p.id === med.patientId);
+                const nowIso = new Date().toISOString();
+                med.status = status;
+                med.takenDate = getTodayDateStr();
+                med.takenAt = nowIso;
+                if (status === 'Missed') {
+                    store.alerts.unshift({
+                        id: 'al_' + Date.now(), patientId: med.patientId, type: 'MISSED_MEDICATION', severity: 'WARNING',
+                        message: `Missed Medication Alert: ${pat?.fullName || 'Patient'} skipped ${med.name} (${med.dosage}).`, isResolved: false, timestamp: nowIso
+                    });
+                    saveStore(store);
+                    showToast(`Marked ${med.name} as Skipped. Caregiver notified.`, 'warning');
+                } else {
+                    saveStore(store);
+                    showToast(`Marked ${med.name} (${med.dosage}) as Taken!`, 'success');
+                }
+                renderPatientPage();
+            };
+
+            window.logDailyCheckin = function (title, tone) {
+                const pat = getActivePatient();
+                if (!pat) return;
+                const nowIso = new Date().toISOString();
+                store.dailyUpdates.unshift({
+                    id: 'u_' + Date.now(), patientId: pat.id, category: 'Patient Check-In', title, tone, dateStr: getTodayDateStr(), timestamp: nowIso
+                });
+                if (tone === 'alert') {
+                    store.alerts.unshift({
+                        id: 'al_' + Date.now(), patientId: pat.id, type: 'PATIENT_SYMPTOM', severity: 'CRITICAL',
+                        message: `Patient Check-In Alert: ${pat.fullName} reported "${title}".`, isResolved: false, timestamp: nowIso
+                    });
+                    saveStore(store);
+                    showToast(`Sent urgent update "${title}" to caregiver!`, 'danger');
+                } else {
+                    saveStore(store);
+                    showToast(`Shared "${title}" with caregiver!`, 'success');
+                }
+                renderPatientPage();
+            };
+
+            window.logoutAndReturn = function () {
+                clearSession();
+                navigateToPortal('index.html');
+            };
+
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('patient-date-display').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                renderPatientPage();
+            });
+        })();
+    </script>
+</body>
+</html>

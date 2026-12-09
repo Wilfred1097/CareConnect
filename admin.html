@@ -25,8 +25,30 @@
     </script>
     <style>
         body { background-color: #e2e8f0; color: #0f172a; }
-        .mobile-shell { max-width: 440px; width: 100%; margin: 0 auto; min-height: 100vh; background-color: #f8fafc; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; }
-        @media (max-width: 480px) {
+        /* Mobile container by default; expands on desktop when desktop-view-mode is active and device is not a mobile phone */
+        .mobile-shell {
+            max-width: 440px;
+            width: 100%;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #f8fafc;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+            display: flex;
+            flex-direction: column;
+            transition: max-width 0.2s ease, box-shadow 0.2s ease;
+        }
+        body.desktop-view-mode:not(.is-mobile-device) {
+            background-color: #f1f5f9;
+        }
+        body.desktop-view-mode:not(.is-mobile-device) .mobile-shell {
+            max-width: 1120px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+        }
+        body.desktop-view-mode:not(.is-mobile-device) .admin-main-inner {
+            max-width: 1040px;
+            margin: 0 auto;
+        }
+        @media (max-width: 640px) {
             body { background-color: #f8fafc; }
             .mobile-shell { max-width: 100%; box-shadow: none; }
         }
@@ -34,147 +56,168 @@
 </head>
 <body class="min-h-screen">
     <div class="mobile-shell">
-    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-[400px] w-full pointer-events-none px-4"></div>
+        <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-[400px] w-full pointer-events-none px-4"></div>
 
-    <!-- Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-        <div class="px-4 py-3 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
-                    <i class="fa-solid fa-shield-halved text-lg text-teal-400"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-1.5">
-                        <h1 class="text-base font-extrabold text-slate-900">Admin Portal</h1>
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-shield-halved text-lg text-teal-400"></i>
                     </div>
-                    <p class="text-[11px] text-slate-500 font-medium">Accounts & 1:1 Care Assignments</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-                <button onclick="logoutAndReturn()" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
-                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <main class="flex-1 w-full px-4 py-5 space-y-5">
-        <!-- Admin Banner -->
-        <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3.5">
-            <div>
-                <h2 class="text-lg font-extrabold">Admin User & 1:1 Care Management</h2>
-                <p class="text-slate-300 text-xs mt-1">Manage patient and caregiver accounts and enforce strict 1:1 caregiver-to-patient assignments.</p>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="openPatientModal()" class="px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"><i class="fa-solid fa-user-plus mr-1"></i> Add Patient</button>
-                <button onclick="openCaregiverModal()" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"><i class="fa-solid fa-user-nurse mr-1"></i> Add Caregiver</button>
-            </div>
-        </div>
-
-        <!-- Admin KPIs -->
-        <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Patients</p><p id="adm-kpi-patients" class="text-2xl font-extrabold mt-1">0</p></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Caregivers</p><p id="adm-kpi-caregivers" class="text-2xl font-extrabold mt-1">0</p></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active 1:1 Links</p><p id="adm-kpi-assignments" class="text-2xl font-extrabold mt-1">0</p></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Unassigned</p><p id="adm-kpi-unassigned" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
-        </div>
-
-        <!-- Tabs -->
-        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5">
-            <button onclick="switchAdmTab('assignments')" id="adm-tab-assignments" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">1:1 Assignments</button>
-            <button onclick="switchAdmTab('patients')" id="adm-tab-patients" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Patients</button>
-            <button onclick="switchAdmTab('caregivers')" id="adm-tab-caregivers" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Caregivers</button>
-            <button onclick="switchAdmTab('notifications')" id="adm-tab-notifications" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Notifications</button>
-        </div>
-
-        <!-- Tab 1: Assignments -->
-        <div id="adm-panel-assignments" class="space-y-5">
-            <div class="space-y-5">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
-                    <h3 class="text-base font-extrabold text-slate-900">Assign 1:1 Caregiver to Patient</h3>
-                    <p class="text-xs text-slate-500">Each caregiver can monitor only 1 active patient, and each patient can have only 1 active caregiver.</p>
-                    <form onsubmit="handleCreateAssignment(event)" class="space-y-3">
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver</label>
-                            <select id="assign-caregiver-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-extrabold text-slate-900">Admin Portal</h1>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Patient</label>
-                            <select id="assign-patient-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Assignment Role</label>
-                            <select id="assign-role-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
-                                <option value="Primary Caregiver">Primary Caregiver</option>
-                                <option value="Clinical Nurse">Clinical Nurse</option>
-                            </select>
-                        </div>
-                        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">Create 1:1 Assignment</button>
-                    </form>
-                    <div id="admin-unassigned-callout" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
-                        <p class="font-extrabold uppercase text-amber-800">Unassigned Patients & Caregivers</p>
-                        <div id="admin-unassigned-list"></div>
+                        <p class="text-[11px] text-slate-500 font-medium">Accounts & 1:1 Care Assignments</p>
                     </div>
                 </div>
 
-                <div>
-                    <div id="admin-assignment-matrix" class="grid grid-cols-1 gap-3.5"></div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="logoutAndReturn()" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                    </button>
                 </div>
             </div>
+        </header>
 
-            <!-- Assignment History Log -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">Assignment & Reassignment History</h3>
-                <div id="admin-assignment-history" class="divide-y divide-slate-100 text-xs"></div>
-            </div>
-        </div>
+        <main class="flex-1 w-full px-4 py-5 space-y-5">
+            <div class="admin-main-inner space-y-5">
+                <!-- View Mode Selector (Desktop users can switch; Mobile phones stay locked in Mobile View) -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+                    <div>
+                        <p class="text-xs font-extrabold text-slate-900">Display Layout Mode</p>
+                        <p id="view-mode-status-text" class="text-[11px] text-slate-500">Mobile view active by default. Switch to Desktop view anytime on desktop.</p>
+                    </div>
+                    <div id="view-mode-controls" class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button type="button" id="btn-view-mobile" onclick="setAdminViewMode('mobile')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition">
+                            <i class="fa-solid fa-mobile-screen-button mr-1"></i> Mobile
+                        </button>
+                        <button type="button" id="btn-view-desktop" onclick="setAdminViewMode('desktop')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            <i class="fa-solid fa-desktop mr-1"></i> Desktop
+                        </button>
+                    </div>
+                    <span id="mobile-device-locked-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                        <i class="fa-solid fa-lock mr-1"></i> Mobile Phone: Mobile View Active
+                    </span>
+                </div>
 
-        <!-- Tab 2: Patients -->
-        <div id="adm-panel-patients" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                            <th class="py-3 px-3.5">Patient</th>
-                            <th class="py-3 px-3.5">Condition</th>
-                            <th class="py-3 px-3.5">Target</th>
-                            <th class="py-3 px-3.5">Caregiver</th>
-                            <th class="py-3 px-3.5 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-patients-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                </table>
-            </div>
-        </div>
+                <!-- Admin Banner -->
+                <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3.5">
+                    <div>
+                        <h2 class="text-lg font-extrabold">Admin User & 1:1 Care Management</h2>
+                        <p class="text-slate-300 text-xs mt-1">Manage patient and caregiver accounts and enforce strict 1:1 caregiver-to-patient assignments.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openPatientModal()" class="px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"><i class="fa-solid fa-user-plus mr-1"></i> Add Patient</button>
+                        <button onclick="openCaregiverModal()" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"><i class="fa-solid fa-user-nurse mr-1"></i> Add Caregiver</button>
+                    </div>
+                </div>
 
-        <!-- Tab 3: Caregivers -->
-        <div id="adm-panel-caregivers" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                            <th class="py-3 px-3.5">Caregiver</th>
-                            <th class="py-3 px-3.5">Role</th>
-                            <th class="py-3 px-3.5">Contact</th>
-                            <th class="py-3 px-3.5">Patient (1:1)</th>
-                            <th class="py-3 px-3.5 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-caregivers-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                </table>
-            </div>
-        </div>
+                <!-- Admin KPIs -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Patients</p><p id="adm-kpi-patients" class="text-2xl font-extrabold mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Caregivers</p><p id="adm-kpi-caregivers" class="text-2xl font-extrabold mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active 1:1 Links</p><p id="adm-kpi-assignments" class="text-2xl font-extrabold mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Unassigned</p><p id="adm-kpi-unassigned" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+                </div>
 
-        <!-- Tab 4: System Notifications -->
-        <div id="adm-panel-notifications" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <div>
-                <h3 class="text-base font-extrabold text-slate-900">System Notification Routing</h3>
-                <p class="text-xs text-slate-500">Alerts are scoped strictly to each patient's assigned caregiver.</p>
+                <!-- Tabs -->
+                <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5">
+                    <button onclick="switchAdmTab('assignments')" id="adm-tab-assignments" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">1:1 Assignments</button>
+                    <button onclick="switchAdmTab('patients')" id="adm-tab-patients" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Patients</button>
+                    <button onclick="switchAdmTab('caregivers')" id="adm-tab-caregivers" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Caregivers</button>
+                    <button onclick="switchAdmTab('notifications')" id="adm-tab-notifications" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Notifications</button>
+                </div>
+
+                <!-- Tab 1: Assignments -->
+                <div id="adm-panel-assignments" class="space-y-5">
+                    <div class="space-y-5">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+                            <h3 class="text-base font-extrabold text-slate-900">Assign 1:1 Caregiver to Patient</h3>
+                            <p class="text-xs text-slate-500">Each caregiver can monitor only 1 active patient, and each patient can have only 1 active caregiver.</p>
+                            <form onsubmit="handleCreateAssignment(event)" class="space-y-3">
+                                <div>
+                                    <label for="assign-caregiver-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver</label>
+                                    <select id="assign-caregiver-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+                                </div>
+                                <div>
+                                    <label for="assign-patient-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Patient</label>
+                                    <select id="assign-patient-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
+                                </div>
+                                <div>
+                                    <label for="assign-role-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Assignment Role</label>
+                                    <select id="assign-role-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
+                                        <option value="Primary Caregiver">Primary Caregiver</option>
+                                        <option value="Clinical Nurse">Clinical Nurse</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">Create 1:1 Assignment</button>
+                            </form>
+                            <div id="admin-unassigned-callout" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+                                <p class="font-extrabold uppercase text-amber-800">Unassigned Patients & Caregivers</p>
+                                <div id="admin-unassigned-list"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div id="admin-assignment-matrix" class="grid grid-cols-1 gap-3.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Assignment History Log -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">Assignment & Reassignment History</h3>
+                        <div id="admin-assignment-history" class="divide-y divide-slate-100 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Patients -->
+                <div id="adm-panel-patients" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-3.5">Patient</th>
+                                    <th class="py-3 px-3.5">Condition</th>
+                                    <th class="py-3 px-3.5">Target</th>
+                                    <th class="py-3 px-3.5">Caregiver</th>
+                                    <th class="py-3 px-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-patients-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Caregivers -->
+                <div id="adm-panel-caregivers" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-3.5">Caregiver</th>
+                                    <th class="py-3 px-3.5">Role</th>
+                                    <th class="py-3 px-3.5">Contact</th>
+                                    <th class="py-3 px-3.5">Patient (1:1)</th>
+                                    <th class="py-3 px-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-caregivers-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 4: System Notifications -->
+                <div id="adm-panel-notifications" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">System Notification Routing</h3>
+                        <p class="text-xs text-slate-500">Alerts are scoped strictly to each patient's assigned caregiver.</p>
+                    </div>
+                    <div id="admin-notifications-list" class="divide-y divide-slate-100 text-xs"></div>
+                </div>
             </div>
-            <div id="admin-notifications-list" class="divide-y divide-slate-100 text-xs"></div>
-        </div>
-    </main>
+        </main>
     </div>
 
     <!-- Patient Modal -->
@@ -221,7 +264,7 @@
                 <input type="hidden" id="edit-caregiver-id">
                 <div>
                     <label for="cg-name" class="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name</label>
-                    <input type="text" id="cg-name" required placeholder="e.g., Maria Santos" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    <input type="text" id="cg-name" required placeholder="e.g., Maria Gomez" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                 </div>
                 <div>
                     <label for="cg-rel" class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver Role / Specialization</label>
@@ -229,7 +272,7 @@
                 </div>
                 <div>
                     <label for="cg-email" class="block text-xs font-bold uppercase text-slate-600 mb-1">Email Address</label>
-                    <input type="email" id="cg-email" required placeholder="e.g., maria@example.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    <input type="email" id="cg-email" required placeholder="e.g., maria@careclinic.org" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                 </div>
                 <div>
                     <label for="cg-phone" class="block text-xs font-bold uppercase text-slate-600 mb-1">Phone Number</label>
@@ -268,6 +311,67 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
         (function () {
             const STORAGE_KEY = 'careglucose_meds_shared_v1';
             const SESSION_KEY = 'careglucose_meds_session_v1';
+            const VIEW_MODE_KEY = 'careglucose_admin_view_mode_v1';
+
+            // Detect whether the user is on a mobile phone so Desktop view is never enabled on phones
+            function isMobilePhoneDevice() {
+                const ua = navigator.userAgent || '';
+                const mobileUaRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
+                const smallViewport = window.innerWidth <= 640 || (window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+                return Boolean(mobileUaRegex.test(ua) || smallViewport);
+            }
+
+            function applyAdminViewMode(requestedMode) {
+                const isPhone = isMobilePhoneDevice();
+                const statusEl = document.getElementById('view-mode-status-text');
+                const controlsEl = document.getElementById('view-mode-controls');
+                const lockedBadge = document.getElementById('mobile-device-locked-badge');
+                const mobileBtn = document.getElementById('btn-view-mobile');
+                const desktopBtn = document.getElementById('btn-view-desktop');
+
+                if (isPhone) {
+                    document.body.classList.add('is-mobile-device');
+                    document.body.classList.remove('desktop-view-mode');
+                    if (controlsEl) controlsEl.classList.add('hidden');
+                    if (lockedBadge) lockedBadge.classList.remove('hidden');
+                    if (statusEl) statusEl.textContent = 'Mobile phone detected — Desktop view is disabled on mobile phones.';
+                    return 'mobile';
+                }
+
+                document.body.classList.remove('is-mobile-device');
+                if (controlsEl) controlsEl.classList.remove('hidden');
+                if (lockedBadge) lockedBadge.classList.add('hidden');
+
+                const mode = requestedMode === 'desktop' ? 'desktop' : 'mobile';
+                document.body.classList.toggle('desktop-view-mode', mode === 'desktop');
+
+                if (mobileBtn && desktopBtn) {
+                    mobileBtn.className = mode === 'mobile'
+                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition'
+                        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                    desktopBtn.className = mode === 'desktop'
+                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition'
+                        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                }
+
+                if (statusEl) {
+                    statusEl.textContent = mode === 'desktop'
+                        ? 'Desktop view active (automatically switches to Mobile view on mobile phones).'
+                        : 'Mobile view active by default. Switch to Desktop view anytime on desktop.';
+                }
+                return mode;
+            }
+
+            window.setAdminViewMode = function (mode) {
+                if (isMobilePhoneDevice() && mode === 'desktop') {
+                    applyAdminViewMode('mobile');
+                    showToast('Desktop view is not available on mobile phones.', 'warning');
+                    return;
+                }
+                const applied = applyAdminViewMode(mode);
+                try { localStorage.setItem(VIEW_MODE_KEY, applied); } catch (_) {}
+                showToast(`Switched to ${applied === 'desktop' ? 'Desktop' : 'Mobile'} view.`, 'info');
+            };
 
             function getTodayDateStr() {
                 const d = new Date();
@@ -311,6 +415,7 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 };
             }
 
+            // Enforce strict 1:1 active caregiver-to-patient assignments
             function sanitizeAssignments(storeObj) {
                 const seenPatients = new Set();
                 const seenCaregivers = new Set();
@@ -624,7 +729,17 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
             window.closeSchemaModal = function () { document.getElementById('schema-modal').classList.add('hidden'); };
             window.logoutAndReturn = function () { clearSession(); navigateToPortal('index.html'); };
 
-            document.addEventListener('DOMContentLoaded', renderAdmin);
+            document.addEventListener('DOMContentLoaded', () => {
+                let savedMode = 'mobile';
+                try { savedMode = localStorage.getItem(VIEW_MODE_KEY) || 'mobile'; } catch (_) {}
+                applyAdminViewMode(savedMode);
+                window.addEventListener('resize', () => {
+                    let currentSaved = 'mobile';
+                    try { currentSaved = localStorage.getItem(VIEW_MODE_KEY) || 'mobile'; } catch (_) {}
+                    applyAdminViewMode(currentSaved);
+                });
+                renderAdmin();
+            });
         })();
     </script>
 </body>

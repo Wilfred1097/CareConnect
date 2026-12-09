@@ -412,7 +412,7 @@
                 }
 
                 setSession({ role, accountId, userName, loggedInAt: new Date().toISOString() });
-                showToast(`Signed in as ${userName} (${role.toUpperCase()}). Opening ${targetFile}...`, 'success');
+                showToast(`Signed in as ${userName} (${role.toUpperCase()})`, 'success');
                 setTimeout(() => navigateToPortal(targetFile), 350);
             }
 

@@ -135,7 +135,7 @@
 
             <!-- Medications -->
             <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm">
-                <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="flex items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2.5">
                         <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">
                             <i class="fa-solid fa-pills"></i>
@@ -147,7 +147,46 @@
                     </div>
                     <span id="patient-med-progress" class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 font-extrabold text-xs border border-teal-200 shrink-0">0 / 0 Taken</span>
                 </div>
+                <p id="auto-missed-policy-note" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-3">
+                    <i class="fa-solid fa-clock text-amber-600 mr-1"></i> Doses unconfirmed 45 mins after scheduled time are automatically marked <strong>Missed</strong> and notify your nurse.
+                </p>
                 <div id="patient-meds-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Patient Monthly Medication Schedule Calendar (Monitoring Only) -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Medication Schedule Calendar</h3>
+                            <p class="text-xs text-slate-600">View your monthly dose schedule & status</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="shiftPatientCalendarMonth(-1)" class="w-8 h-8 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button type="button" onclick="shiftPatientCalendarMonth(1)" class="w-8 h-8 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs">
+                    <span id="pat-cal-month-label" class="font-extrabold text-slate-900">Month Year</span>
+                    <div class="flex items-center gap-2 text-[10px] font-bold">
+                        <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Taken</span>
+                        <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Skipped</span>
+                        <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Missed</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold uppercase text-slate-400">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <div id="pat-cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+                <!-- Selected Day Schedule Details -->
+                <div id="pat-cal-day-detail" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
             </div>
 
             <!-- Daily Check-Ins -->
@@ -217,9 +256,12 @@
             const STORAGE_KEY = 'careglucose_meds_shared_v1';
             const SESSION_KEY = 'careglucose_meds_session_v1';
 
-            function getTodayDateStr() {
-                const d = new Date();
+            function toDateStr(d) {
                 return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function getTodayDateStr() {
+                return toDateStr(new Date());
             }
 
             function formatTime(isoStr) {
@@ -232,6 +274,7 @@
                 const today = getTodayDateStr();
                 const now = Date.now();
                 return {
+                    settings: { missedGraceMinutes: 45 },
                     patients: [
                         { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
                         { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
@@ -253,8 +296,12 @@
                     ],
                     medications: [
                         { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
-                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
-                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '08:15', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p1', name: 'Atorvastatin', dosage: '20 mg', scheduledTime: '20:00', frequency: 'Before Bed', instructions: 'Evening cholesterol tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm4', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    medicationLogs: [
+                        { id: 'ml1', medicationId: 'm1', patientId: 'p1', medName: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', dateStr: today, status: 'Taken', timestamp: new Date(now - 3600000 * 4).toISOString(), autoMarked: false }
                     ],
                     alerts: [
                         { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
@@ -271,7 +318,7 @@
                 (storeObj.assignments || []).forEach((a) => {
                     if ((a.status || 'Active') === 'Active') {
                         if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
-                            a.status = 'Ended';
+                            a.status = 'Deactivated';
                             a.endedAt = a.endedAt || new Date().toISOString();
                         } else {
                             seenPatients.add(a.patientId);
@@ -282,17 +329,80 @@
                 return storeObj;
             }
 
+            // Automatic missed-dose marking after scheduledTime + grace window
+            function runAutoMissedDoseCheck(storeObj) {
+                const today = getTodayDateStr();
+                const now = new Date();
+                const graceMins = Number(storeObj.settings?.missedGraceMinutes || 45);
+                let changed = false;
+
+                (storeObj.medications || []).forEach((med) => {
+                    if (!med.scheduledTime) return;
+                    const pat = (storeObj.patients || []).find((p) => p.id === med.patientId);
+                    if (pat && pat.status === 'Deactivated') return;
+
+                    const alreadyActedToday = med.takenDate === today && (med.status === 'Taken' || med.status === 'Skipped' || med.status === 'Missed');
+                    if (alreadyActedToday) return;
+
+                    const [hh, mm] = med.scheduledTime.split(':').map(Number);
+                    if (isNaN(hh) || isNaN(mm)) return;
+                    const schedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+                    const deadline = new Date(schedDate.getTime() + graceMins * 60000);
+
+                    if (now > deadline) {
+                        const nowIso = now.toISOString();
+                        med.status = 'Missed';
+                        med.takenDate = today;
+                        med.takenAt = nowIso;
+                        med.autoMissed = true;
+
+                        storeObj.medicationLogs = storeObj.medicationLogs || [];
+                        storeObj.medicationLogs.unshift({
+                            id: 'ml_auto_' + med.id + '_' + today,
+                            medicationId: med.id,
+                            patientId: med.patientId,
+                            medName: med.name,
+                            dosage: med.dosage,
+                            scheduledTime: med.scheduledTime,
+                            dateStr: today,
+                            status: 'Missed',
+                            timestamp: nowIso,
+                            autoMarked: true
+                        });
+
+                        storeObj.alerts = storeObj.alerts || [];
+                        storeObj.alerts.unshift({
+                            id: 'al_auto_' + med.id + '_' + today,
+                            patientId: med.patientId,
+                            type: 'AUTO_MISSED_MEDICATION',
+                            severity: 'CRITICAL',
+                            message: `Auto-Missed Dose Alert: ${pat?.fullName || 'Patient'} did not confirm ${med.name} (${med.dosage}, due ${med.scheduledTime}) within ${graceMins} mins.`,
+                            isResolved: false,
+                            timestamp: nowIso
+                        });
+                        changed = true;
+                    }
+                });
+                return changed;
+            }
+
             function loadStore() {
+                let loaded = null;
                 try {
                     const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(raw) });
+                    if (raw) loaded = { ...getDefaultStore(), ...JSON.parse(raw) };
                 } catch (_) {}
-                try {
-                    if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
-                        return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) });
-                    }
-                } catch (_) {}
-                return sanitizeAssignments(getDefaultStore());
+                if (!loaded) {
+                    try {
+                        if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
+                            loaded = { ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) };
+                        }
+                    } catch (_) {}
+                }
+                if (!loaded) loaded = getDefaultStore();
+                sanitizeAssignments(loaded);
+                runAutoMissedDoseCheck(loaded);
+                return loaded;
             }
 
             function saveStore(nextStore) {
@@ -349,7 +459,6 @@
 
             function evaluateGlucose(value, patient = null) {
                 const num = Number(value);
-                const minTarget = patient?.targetMin || 70;
                 const maxTarget = patient?.targetMax || 130;
                 if (num < 70) {
                     return { status: 'Low', label: `Low (${num} mg/dL)`, badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isAlert: true, alertType: 'LOW_GLUCOSE', severity: 'CRITICAL' };
@@ -364,23 +473,108 @@
             }
 
             let activePatientId = null;
+            let patCalYear = new Date().getFullYear();
+            let patCalMonth = new Date().getMonth();
+            let patSelectedDateStr = getTodayDateStr();
 
             function getActivePatient() {
-                if (!activePatientId && store.patients.length > 0) {
+                const activePats = store.patients.filter((p) => p.status !== 'Deactivated');
+                const pool = activePats.length ? activePats : store.patients;
+                if (!activePatientId && pool.length > 0) {
                     const session = getSession();
-                    activePatientId = (session?.role === 'patient' && store.patients.some((p) => p.id === session.accountId))
+                    activePatientId = (session?.role === 'patient' && pool.some((p) => p.id === session.accountId))
                         ? session.accountId
-                        : store.patients[0].id;
+                        : pool[0].id;
                 }
-                return store.patients.find((p) => p.id === activePatientId) || store.patients[0] || null;
+                return pool.find((p) => p.id === activePatientId) || pool[0] || null;
             }
 
+            function renderPatientCalendar(pat, patMeds) {
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                document.getElementById('pat-cal-month-label').textContent = `${monthNames[patCalMonth]} ${patCalYear}`;
+
+                const firstDay = new Date(patCalYear, patCalMonth, 1).getDay();
+                const daysInMonth = new Date(patCalYear, patCalMonth + 1, 0).getDate();
+                const today = getTodayDateStr();
+                const medLogs = (store.medicationLogs || []).filter((l) => l.patientId === pat.id);
+
+                let cellsHtml = '';
+                for (let i = 0; i < firstDay; i++) {
+                    cellsHtml += `<div class="h-12 rounded-xl bg-slate-50/50"></div>`;
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateStr = `${patCalYear}-${String(patCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const dayLogs = medLogs.filter((l) => l.dateStr === dateStr);
+                    const taken = dayLogs.filter((l) => l.status === 'Taken').length;
+                    const skipped = dayLogs.filter((l) => l.status === 'Skipped').length;
+                    const missed = dayLogs.filter((l) => l.status === 'Missed').length;
+                    const isSelected = dateStr === patSelectedDateStr;
+                    const isToday = dateStr === today;
+
+                    const dots = [
+                        taken > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : '',
+                        skipped > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>` : '',
+                        missed > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>` : '',
+                        (dayLogs.length === 0 && patMeds.length > 0) ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span>` : ''
+                    ].join('');
+
+                    cellsHtml += `<button type="button" onclick="selectPatientCalendarDay('${dateStr}')" class="h-12 rounded-xl border flex flex-col items-center justify-center transition ${isSelected ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/30' : (isToday ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-white hover:bg-slate-50')}">
+                        <span class="text-xs font-extrabold ${isSelected ? 'text-teal-900' : 'text-slate-800'}">${day}</span>
+                        <div class="flex items-center gap-0.5 mt-1">${dots}</div>
+                    </button>`;
+                }
+                document.getElementById('pat-cal-grid').innerHTML = cellsHtml;
+
+                // Selected day medication schedule details (monitoring only)
+                const selLogs = medLogs.filter((l) => l.dateStr === patSelectedDateStr);
+                const detailBox = document.getElementById('pat-cal-day-detail');
+                if (!patMeds.length) {
+                    detailBox.innerHTML = `<p class="text-xs text-slate-500">No medications scheduled.</p>`;
+                    return;
+                }
+                detailBox.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-extrabold text-slate-900">Schedule for ${patSelectedDateStr}</p>
+                        <span class="text-[10px] font-bold text-slate-500">Monitoring View</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${patMeds.map((m) => {
+                            const log = selLogs.find((l) => l.medicationId === m.id);
+                            let badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Scheduled</span>`;
+                            if (log?.status === 'Taken') badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Taken</span>`;
+                            else if (log?.status === 'Skipped') badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Skipped</span>`;
+                            else if (log?.status === 'Missed') badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">${log.autoMarked ? 'Auto-Missed' : 'Missed'}</span>`;
+                            return `<div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                                <div><span class="font-bold text-slate-900">${m.name}</span> <span class="text-slate-500">(${m.dosage} • ${m.scheduledTime})</span></div>
+                                ${badge}
+                            </div>`;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            window.shiftPatientCalendarMonth = function (delta) {
+                patCalMonth += delta;
+                if (patCalMonth < 0) { patCalMonth = 11; patCalYear--; }
+                if (patCalMonth > 11) { patCalMonth = 0; patCalYear++; }
+                renderPatientPage();
+            };
+
+            window.selectPatientCalendarDay = function (dateStr) {
+                patSelectedDateStr = dateStr;
+                renderPatientPage();
+            };
+
             function renderPatientPage() {
+                if (runAutoMissedDoseCheck(store)) saveStore(store);
+
                 const pat = getActivePatient();
                 if (!pat) return;
                 activePatientId = pat.id;
 
-                document.getElementById('select-active-patient').innerHTML = store.patients.map((p) =>
+                const activePats = store.patients.filter((p) => p.status !== 'Deactivated');
+                document.getElementById('select-active-patient').innerHTML = (activePats.length ? activePats : store.patients).map((p) =>
                     `<option value="${p.id}" ${p.id === pat.id ? 'selected' : ''}>${p.fullName} (Age ${p.age})</option>`
                 ).join('');
 
@@ -389,6 +583,10 @@
                     `Active Patient: ${pat.fullName} • Session: ${session?.role === 'patient' ? session.userName : 'Preview Mode'}`;
                 document.getElementById('patient-greeting-heading').textContent = `Good Day, ${pat.fullName.split(' ')[0]}! 👋`;
                 document.getElementById('patient-target-range-hint').textContent = `Target safe range: ${pat.targetMin || 70} – ${pat.targetMax || 130} mg/dL`;
+
+                const graceMins = Number(store.settings?.missedGraceMinutes || 45);
+                document.getElementById('auto-missed-policy-note').innerHTML =
+                    `<i class="fa-solid fa-clock text-amber-600 mr-1"></i> Doses unconfirmed <strong>${graceMins} mins</strong> after scheduled time are automatically marked <strong>Missed</strong> and notify your nurse.`;
 
                 const today = getTodayDateStr();
                 const patReadings = store.glucoseReadings.filter((r) => r.patientId === pat.id);
@@ -416,32 +614,43 @@
                 let takenCount = 0;
                 document.getElementById('patient-meds-list').innerHTML = patMeds.map((med) => {
                     const isTaken = med.takenDate === today && med.status === 'Taken';
+                    const isSkipped = med.takenDate === today && med.status === 'Skipped';
                     const isMissed = med.takenDate === today && med.status === 'Missed';
                     if (isTaken) takenCount++;
-                    const cardStyle = isTaken ? 'border-emerald-300 bg-emerald-50/50' : (isMissed ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-white');
-                    const badgeHtml = isTaken
-                        ? `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 text-white">Taken at ${formatTime(med.takenAt)}</span>`
-                        : (isMissed
-                            ? `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-600 text-white">Skipped</span>`
-                            : `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800">Due at ${med.scheduledTime}</span>`);
 
-                    return `<div class="p-5 rounded-2xl border-2 ${cardStyle} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    const cardStyle = isTaken
+                        ? 'border-emerald-300 bg-emerald-50/50'
+                        : (isSkipped
+                            ? 'border-amber-300 bg-amber-50/50'
+                            : (isMissed ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-white'));
+
+                    const badgeHtml = isTaken
+                        ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">Taken at ${formatTime(med.takenAt)}</span>`
+                        : (isSkipped
+                            ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-600 text-white">Skipped</span>`
+                            : (isMissed
+                                ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white">Auto-Missed (Overdue)</span>`
+                                : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Due at ${med.scheduledTime}</span>`));
+
+                    return `<div class="p-4 rounded-2xl border-2 ${cardStyle} flex flex-col gap-3">
                         <div class="space-y-1">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <h4 class="text-xl font-extrabold text-slate-900">${med.name}</h4>
-                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-sm">${med.dosage}</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-lg font-extrabold text-slate-900">${med.name}</h4>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-xs">${med.dosage}</span>
                                 ${badgeHtml}
                             </div>
-                            <p class="text-base text-slate-600">${med.instructions || med.frequency}</p>
+                            <p class="text-sm text-slate-600">${med.instructions || med.frequency}</p>
                         </div>
-                        <div class="flex items-center gap-2.5 shrink-0">
-                            <button onclick="markMedicationStatus('${med.id}', 'Taken')" class="px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg shadow-sm"><i class="fa-solid fa-check mr-1"></i> I Took It</button>
-                            <button onclick="markMedicationStatus('${med.id}', 'Missed')" class="px-4 py-3.5 rounded-xl border-2 border-slate-300 hover:border-rose-400 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-base">Skip</button>
+                        <div class="flex items-center gap-2">
+                            <button onclick="markMedicationStatus('${med.id}', 'Taken')" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm"><i class="fa-solid fa-check mr-1"></i> I Took It</button>
+                            <button onclick="markMedicationStatus('${med.id}', 'Skipped')" class="py-3 px-4 rounded-xl border-2 border-slate-300 hover:border-amber-400 hover:bg-amber-50 text-slate-700 hover:text-amber-800 font-bold text-base">Skip</button>
                         </div>
                     </div>`;
                 }).join('') || '<p class="text-slate-500">No medications scheduled.</p>';
 
                 document.getElementById('patient-med-progress').textContent = `${takenCount} / ${patMeds.length} Taken`;
+
+                renderPatientCalendar(pat, patMeds);
 
                 const todayCheckins = patUpdates.filter((u) => u.category === 'Patient Check-In' && u.dateStr === today);
                 document.getElementById('patient-checkin-history').innerHTML = todayCheckins.length
@@ -451,13 +660,13 @@
                 // Render combined Health History for Patient
                 const historyItems = [
                     ...patReadings.map((r) => ({ ts: r.timestamp, tag: 'Blood Glucose', text: `${r.value} mg/dL (${r.context}) — ${r.status}`, cls: 'bg-rose-50 border-rose-200 text-rose-950' })),
-                    ...patMeds.filter((m) => m.takenAt).map((m) => ({ ts: m.takenAt, tag: 'Medication', text: `${m.name} (${m.dosage}) marked ${m.status}`, cls: 'bg-emerald-50 border-emerald-200 text-emerald-950' })),
+                    ...patMeds.filter((m) => m.takenAt).map((m) => ({ ts: m.takenAt, tag: 'Medication', text: `${m.name} (${m.dosage}) marked ${m.status}${m.autoMissed ? ' (Automatic)' : ''}`, cls: m.status === 'Taken' ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-rose-50 border-rose-200 text-rose-950' })),
                     ...patUpdates.map((u) => ({ ts: u.timestamp, tag: 'Check-In', text: u.title, cls: 'bg-indigo-50 border-indigo-200 text-indigo-950' }))
                 ].sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 10);
 
                 document.getElementById('patient-health-history').innerHTML = historyItems.length
                     ? historyItems.map((item) => `<div class="p-3.5 rounded-xl border ${item.cls} flex items-center justify-between gap-3">
-                        <div><span class="text-xs font-extrabold uppercase tracking-wider opacity-75">${item.tag}</span><p class="text-base font-bold">${item.text}</p></div>
+                        <div><span class="text-xs font-extrabold uppercase tracking-wider opacity-75">${item.tag}</span><p class="text-sm font-bold">${item.text}</p></div>
                         <span class="text-xs font-semibold opacity-75 shrink-0">${formatTime(item.ts)}</span>
                     </div>`).join('')
                     : '<p class="text-sm text-slate-400">No health history entries yet.</p>';
@@ -516,13 +725,31 @@
                 if (!med) return;
                 const pat = store.patients.find((p) => p.id === med.patientId);
                 const nowIso = new Date().toISOString();
+                const today = getTodayDateStr();
+
                 med.status = status;
-                med.takenDate = getTodayDateStr();
+                med.takenDate = today;
                 med.takenAt = nowIso;
-                if (status === 'Missed') {
+                med.autoMissed = false;
+
+                store.medicationLogs = (store.medicationLogs || []).filter((l) => !(l.medicationId === med.id && l.dateStr === today));
+                store.medicationLogs.unshift({
+                    id: 'ml_' + Date.now(),
+                    medicationId: med.id,
+                    patientId: med.patientId,
+                    medName: med.name,
+                    dosage: med.dosage,
+                    scheduledTime: med.scheduledTime,
+                    dateStr: today,
+                    status,
+                    timestamp: nowIso,
+                    autoMarked: false
+                });
+
+                if (status === 'Skipped') {
                     store.alerts.unshift({
-                        id: 'al_' + Date.now(), patientId: med.patientId, type: 'MISSED_MEDICATION', severity: 'WARNING',
-                        message: `Missed Medication Alert: ${pat?.fullName || 'Patient'} skipped ${med.name} (${med.dosage}).`, isResolved: false, timestamp: nowIso
+                        id: 'al_' + Date.now(), patientId: med.patientId, type: 'SKIPPED_MEDICATION', severity: 'WARNING',
+                        message: `Skipped Medication Alert: ${pat?.fullName || 'Patient'} skipped ${med.name} (${med.dosage}).`, isResolved: false, timestamp: nowIso
                     });
                     saveStore(store);
                     showToast(`Marked ${med.name} as Skipped. Caregiver notified.`, 'warning');
@@ -562,6 +789,14 @@
             document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('patient-date-display').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
                 renderPatientPage();
+                // Periodically check for automatic missed doses every 30 seconds
+                setInterval(() => {
+                    if (runAutoMissedDoseCheck(store)) {
+                        saveStore(store);
+                        renderPatientPage();
+                        showToast('An overdue medication dose was automatically marked Missed.', 'warning');
+                    }
+                }, 30000);
             });
         })();
     </script>

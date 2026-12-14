@@ -59,49 +59,15 @@
 
     <!-- Main Login Layout -->
     <main class="flex-1 w-full px-4 py-5 space-y-5">
-        <!-- Info & One-Click Demo Accounts -->
         <div class="space-y-4">
             <div>
                 <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-2">
                     Sign In to Your Health Workspace
                 </h2>
                 <p class="text-slate-600 text-xs mt-1 leading-relaxed">
-                    Choose your role below.
+                    Choose your role below. Deactivated accounts are blocked from logging in while preserving historical care records.
                 </p>
             </div>
-
-            <!-- One-Click Demo Login Cards -->
-            <!-- <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">One-Click Demo Accounts</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="quickDemoLogin('patient', 'p1')" class="p-2.5 rounded-xl border-2 border-teal-200 bg-teal-50/50 hover:bg-teal-50 hover:border-teal-600 text-left transition">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-extrabold uppercase text-teal-800">Patient</span>
-                            <i class="fa-solid fa-user-check text-teal-600 text-xs"></i>
-                        </div>
-                        <p class="text-xs font-extrabold text-slate-900 mt-1 truncate">Elena Santos</p>
-                        <p class="text-[10px] text-slate-500">Senior UI</p>
-                    </button>
-
-                    <button type="button" onclick="quickDemoLogin('caregiver', 'c1')" class="p-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 hover:border-indigo-600 text-left transition">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-extrabold uppercase text-indigo-800">Caregiver</span>
-                            <i class="fa-solid fa-user-nurse text-indigo-600 text-xs"></i>
-                        </div>
-                        <p class="text-xs font-extrabold text-slate-900 mt-1 truncate">Maria Gomez</p>
-                        <p class="text-[10px] text-slate-500">1:1 Monitor</p>
-                    </button>
-
-                    <button type="button" onclick="quickDemoLogin('admin', 'adm1')" class="p-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-900 text-left transition">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-extrabold uppercase text-slate-800">Admin</span>
-                            <i class="fa-solid fa-shield-halved text-slate-800 text-xs"></i>
-                        </div>
-                        <p class="text-xs font-extrabold text-slate-900 mt-1 truncate">Admin</p>
-                        <p class="text-[10px] text-slate-500">1:1 Assign</p>
-                    </button>
-                </div>
-            </div> -->
         </div>
 
         <!-- Credential Login Form -->
@@ -131,6 +97,9 @@
                     <div>
                         <label for="login-account-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Select Registered Account</label>
                         <select id="login-account-select" onchange="syncLoginIdentifier()" class="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"></select>
+                        <p id="deactivated-account-warning" class="hidden mt-1.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                            <i class="fa-solid fa-ban mr-1"></i> This account is currently deactivated and cannot sign in.
+                        </p>
                     </div>
 
                     <!-- Email / Username & Access Code -->
@@ -153,7 +122,6 @@
             </div>
         </div>
 
-        
         <div class="space-y-3 text-xs pb-4">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-1">What Each Role Portal Performs</p>
 
@@ -169,9 +137,8 @@
                 <p class="text-slate-600 leading-relaxed">Designed with large touch targets and high contrast for older adults to manage daily self-care:</p>
                 <ul class="space-y-1 text-slate-700 pl-1">
                     <li>• <strong>Blood Glucose Logging:</strong> Record readings in mg/dL with meal context (Fasting, Before/After Meal, Bedtime) and instant range feedback.</li>
-                    <li>• <strong>Medication Reminders:</strong> View daily prescribed medicines and confirm doses with one-tap <em>"I Took It"</em> or <em>"Skip"</em> buttons.</li>
+                    <li>• <strong>Medication Reminders & Calendar:</strong> Confirm doses with one-tap <em>"I Took It"</em> or <em>"Skip"</em> buttons, view monthly medication schedule calendar, and automatic missed-dose tracking.</li>
                     <li>• <strong>Daily Health Check-Ins:</strong> Share mood, physical activities (e.g., walking), or urgent symptoms directly with their caregiver.</li>
-                    <li>• <strong>Personal Health History:</strong> Review recent blood sugar logs, medication confirmations, and daily updates in one timeline.</li>
                 </ul>
             </div>
 
@@ -186,9 +153,9 @@
                 </div>
                 <p class="text-slate-600 leading-relaxed">Focused strictly on the caregiver's single assigned patient for proactive clinical and daily oversight:</p>
                 <ul class="space-y-1 text-slate-700 pl-1">
-                    <li>• <strong>Automatic Alerts:</strong> Receive instant notifications for out-of-range glucose (&lt;70 or &gt;180 mg/dL), skipped doses, or urgent symptoms.</li>
-                    <li>• <strong>Glucose Trends & History:</strong> Inspect filterable blood sugar logs and interactive trend charts over time.</li>
-                    <li>• <strong>Medication Schedule Manager:</strong> Add, edit, or remove prescribed medications, dosages, and intake schedules while tracking adherence.</li>
+                    <li>• <strong>Monthly Health Calendar:</strong> View one month at a glance showing taken, skipped, and auto-missed meds, glucose readings, and check-ins with tap-to-open daily details.</li>
+                    <li>• <strong>Automatic Alerts:</strong> Receive instant notifications for out-of-range glucose, skipped doses, or automatic missed doses after the reminder grace window.</li>
+                    <li>• <strong>Print or Export Daily Report:</strong> Open any day's report and print or save as PDF with glucose averages, adherence rate, and check-ins.</li>
                 </ul>
             </div>
 
@@ -203,10 +170,9 @@
                 </div>
                 <p class="text-slate-600 leading-relaxed">Centralized administration for user accounts, strict 1:1 care pairings, and system-wide monitoring:</p>
                 <ul class="space-y-1 text-slate-700 pl-1">
-                    <li>• <strong>Account Management:</strong> Create, edit, and manage Patient profiles (including custom target glucose ranges) and Caregiver accounts.</li>
-                    <li>• <strong>1:1 Caregiver-Patient Assignments:</strong> Pair one caregiver to one patient with automatic duplicate prevention and reassignment history.</li>
-                    <li>• <strong>Coverage & KPIs:</strong> Track total registered users, active 1:1 pairs, and unassigned patients or caregivers needing coverage.</li>
-                    <li>• <strong>Notification Routing & Schema:</strong> Audit alert delivery to assigned caregivers and inspect the 9-table relational SQL schema.</li>
+                    <li>• <strong>Activate / Deactivate Accounts:</strong> Turn patient or nurse accounts off without deleting history, blocking login until reactivated.</li>
+                    <li>• <strong>1:1 Caregiver-Patient Assignments:</strong> Pair one active caregiver to one active patient; old pairings must be deactivated before reassigning.</li>
+                    <li>• <strong>Coverage & KPIs:</strong> Track total registered users, active 1:1 pairs, and unassigned active patients or caregivers.</li>
                 </ul>
             </div>
         </div>
@@ -228,6 +194,7 @@
                 const today = getTodayDateStr();
                 const now = Date.now();
                 return {
+                    settings: { missedGraceMinutes: 45 },
                     patients: [
                         { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
                         { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
@@ -249,8 +216,12 @@
                     ],
                     medications: [
                         { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
-                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
-                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '08:15', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p1', name: 'Atorvastatin', dosage: '20 mg', scheduledTime: '20:00', frequency: 'Before Bed', instructions: 'Evening cholesterol tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm4', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    medicationLogs: [
+                        { id: 'ml1', medicationId: 'm1', patientId: 'p1', medName: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', dateStr: today, status: 'Taken', timestamp: new Date(now - 3600000 * 4).toISOString(), autoMarked: false }
                     ],
                     alerts: [
                         { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
@@ -266,8 +237,10 @@
                 const seenCaregivers = new Set();
                 (storeObj.assignments || []).forEach((a) => {
                     if ((a.status || 'Active') === 'Active') {
-                        if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
-                            a.status = 'Ended';
+                        const pat = (storeObj.patients || []).find((p) => p.id === a.patientId);
+                        const cg = (storeObj.caregivers || []).find((c) => c.id === a.caregiverId);
+                        if ((pat && pat.status === 'Deactivated') || (cg && cg.status === 'Deactivated') || seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
+                            a.status = 'Deactivated';
                             a.endedAt = a.endedAt || new Date().toISOString();
                         } else {
                             seenPatients.add(a.patientId);
@@ -278,17 +251,80 @@
                 return storeObj;
             }
 
+            // Automatic missed-dose detection when reminder passes scheduledTime + grace window without action
+            function runAutoMissedDoseCheck(storeObj) {
+                const today = getTodayDateStr();
+                const now = new Date();
+                const graceMins = Number(storeObj.settings?.missedGraceMinutes || 45);
+                let changed = false;
+
+                (storeObj.medications || []).forEach((med) => {
+                    if (!med.scheduledTime) return;
+                    const pat = (storeObj.patients || []).find((p) => p.id === med.patientId);
+                    if (pat && pat.status === 'Deactivated') return;
+
+                    const alreadyActedToday = med.takenDate === today && (med.status === 'Taken' || med.status === 'Skipped' || med.status === 'Missed');
+                    if (alreadyActedToday) return;
+
+                    const [hh, mm] = med.scheduledTime.split(':').map(Number);
+                    if (isNaN(hh) || isNaN(mm)) return;
+                    const schedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+                    const deadline = new Date(schedDate.getTime() + graceMins * 60000);
+
+                    if (now > deadline) {
+                        const nowIso = now.toISOString();
+                        med.status = 'Missed';
+                        med.takenDate = today;
+                        med.takenAt = nowIso;
+                        med.autoMissed = true;
+
+                        storeObj.medicationLogs = storeObj.medicationLogs || [];
+                        storeObj.medicationLogs.unshift({
+                            id: 'ml_auto_' + med.id + '_' + today,
+                            medicationId: med.id,
+                            patientId: med.patientId,
+                            medName: med.name,
+                            dosage: med.dosage,
+                            scheduledTime: med.scheduledTime,
+                            dateStr: today,
+                            status: 'Missed',
+                            timestamp: nowIso,
+                            autoMarked: true
+                        });
+
+                        storeObj.alerts = storeObj.alerts || [];
+                        storeObj.alerts.unshift({
+                            id: 'al_auto_' + med.id + '_' + today,
+                            patientId: med.patientId,
+                            type: 'AUTO_MISSED_MEDICATION',
+                            severity: 'CRITICAL',
+                            message: `Auto-Missed Dose Alert: ${pat?.fullName || 'Patient'} did not confirm ${med.name} (${med.dosage}, due ${med.scheduledTime}) within ${graceMins} mins.`,
+                            isResolved: false,
+                            timestamp: nowIso
+                        });
+                        changed = true;
+                    }
+                });
+                return changed;
+            }
+
             function loadStore() {
+                let loaded = null;
                 try {
                     const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(raw) });
+                    if (raw) loaded = { ...getDefaultStore(), ...JSON.parse(raw) };
                 } catch (_) {}
-                try {
-                    if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
-                        return sanitizeAssignments({ ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) });
-                    }
-                } catch (_) {}
-                return sanitizeAssignments(getDefaultStore());
+                if (!loaded) {
+                    try {
+                        if (window.name && window.name.startsWith('CAREGLUCOSE_STATE:')) {
+                            loaded = { ...getDefaultStore(), ...JSON.parse(window.name.slice('CAREGLUCOSE_STATE:'.length)) };
+                        }
+                    } catch (_) {}
+                }
+                if (!loaded) loaded = getDefaultStore();
+                sanitizeAssignments(loaded);
+                runAutoMissedDoseCheck(loaded);
+                return loaded;
             }
 
             function saveStore(nextStore) {
@@ -360,10 +396,16 @@
                 const submitBtn = document.getElementById('login-submit-btn');
 
                 if (selectedRole === 'patient') {
-                    selectEl.innerHTML = store.patients.map((p) => `<option value="${p.id}">${p.fullName} (Age ${p.age})</option>`).join('');
+                    selectEl.innerHTML = store.patients.map((p) => {
+                        const isDeact = p.status === 'Deactivated';
+                        return `<option value="${p.id}">${p.fullName} (Age ${p.age})${isDeact ? ' [DEACTIVATED]' : ''}</option>`;
+                    }).join('');
                     submitBtn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> <span>Continue to Patient Portal</span>`;
                 } else if (selectedRole === 'caregiver') {
-                    selectEl.innerHTML = store.caregivers.map((c) => `<option value="${c.id}">${c.fullName} (${c.relationship})</option>`).join('');
+                    selectEl.innerHTML = store.caregivers.map((c) => {
+                        const isDeact = c.status === 'Deactivated';
+                        return `<option value="${c.id}">${c.fullName} (${c.relationship})${isDeact ? ' [DEACTIVATED]' : ''}</option>`;
+                    }).join('');
                     submitBtn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> <span>Continue to Caregiver Portal</span>`;
                 } else {
                     selectEl.innerHTML = `<option value="adm1">System Administrator (Admin)</option>`;
@@ -380,15 +422,27 @@
             window.syncLoginIdentifier = function () {
                 const accId = document.getElementById('login-account-select').value;
                 const idInput = document.getElementById('login-identifier');
+                const warnEl = document.getElementById('deactivated-account-warning');
+                const submitBtn = document.getElementById('login-submit-btn');
+                let isDeactivated = false;
+
                 if (selectedRole === 'patient') {
                     const pat = store.patients.find((p) => p.id === accId);
                     idInput.value = pat ? `${pat.fullName.toLowerCase().replace(/\s+/g, '.')}@patient.local` : 'patient@local';
+                    isDeactivated = pat?.status === 'Deactivated';
                 } else if (selectedRole === 'caregiver') {
                     const cg = store.caregivers.find((c) => c.id === accId);
                     idInput.value = cg ? cg.email : 'caregiver@local';
+                    isDeactivated = cg?.status === 'Deactivated';
                 } else {
                     idInput.value = 'admin@careglucose.local';
                 }
+
+                warnEl.classList.toggle('hidden', !isDeactivated);
+                submitBtn.disabled = isDeactivated;
+                submitBtn.className = isDeactivated
+                    ? 'w-full py-3 px-4 rounded-xl bg-slate-300 text-slate-500 font-extrabold text-sm flex items-center justify-center gap-2 cursor-not-allowed'
+                    : 'w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-lg shadow-teal-600/25 flex items-center justify-center gap-2 transition';
             };
 
             function completeLogin(role, accountId) {
@@ -397,11 +451,19 @@
 
                 if (role === 'patient') {
                     const pat = store.patients.find((p) => p.id === accountId) || store.patients[0];
+                    if (pat?.status === 'Deactivated') {
+                        showToast('Login blocked: This patient account has been deactivated by an administrator.', 'danger');
+                        return;
+                    }
                     userName = pat ? pat.fullName : 'Patient';
                     accountId = pat ? pat.id : 'p1';
                     targetFile = 'patient.html';
                 } else if (role === 'caregiver') {
                     const cg = store.caregivers.find((c) => c.id === accountId) || store.caregivers[0];
+                    if (cg?.status === 'Deactivated') {
+                        showToast('Login blocked: This nurse/caregiver account has been deactivated by an administrator.', 'danger');
+                        return;
+                    }
                     userName = cg ? cg.fullName : 'Caregiver';
                     accountId = cg ? cg.id : 'c1';
                     targetFile = 'caregiver.html';
@@ -419,12 +481,6 @@
             window.handleCredentialLogin = function (e) {
                 e.preventDefault();
                 completeLogin(selectedRole, document.getElementById('login-account-select').value);
-            };
-
-            window.quickDemoLogin = function (role, accountId) {
-                selectedRole = role;
-                updateRolePills();
-                completeLogin(role, accountId);
             };
 
             document.addEventListener('DOMContentLoaded', () => {

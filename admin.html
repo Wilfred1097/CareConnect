@@ -106,7 +106,7 @@
                 <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3.5">
                     <div>
                         <h2 class="text-lg font-extrabold">Admin User & 1:1 Care Management</h2>
-                        <p class="text-slate-300 text-xs mt-1">Manage patient and caregiver accounts and enforce strict 1:1 caregiver-to-patient assignments.</p>
+                        <p class="text-slate-300 text-xs mt-1">Activate or deactivate patient/nurse accounts without losing history, and enforce strict 1:1 assignments.</p>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button onclick="openPatientModal()" class="px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"><i class="fa-solid fa-user-plus mr-1"></i> Add Patient</button>
@@ -116,10 +116,10 @@
 
                 <!-- Admin KPIs -->
                 <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Patients</p><p id="adm-kpi-patients" class="text-2xl font-extrabold mt-1">0</p></div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Total Caregivers</p><p id="adm-kpi-caregivers" class="text-2xl font-extrabold mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active Patients</p><p id="adm-kpi-patients" class="text-2xl font-extrabold mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active Caregivers</p><p id="adm-kpi-caregivers" class="text-2xl font-extrabold mt-1">0</p></div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Active 1:1 Links</p><p id="adm-kpi-assignments" class="text-2xl font-extrabold mt-1">0</p></div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Unassigned</p><p id="adm-kpi-unassigned" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><p class="text-[11px] font-bold uppercase text-slate-500">Unassigned Active</p><p id="adm-kpi-unassigned" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
                 </div>
 
                 <!-- Tabs -->
@@ -135,14 +135,14 @@
                     <div class="space-y-5">
                         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
                             <h3 class="text-base font-extrabold text-slate-900">Assign 1:1 Caregiver to Patient</h3>
-                            <p class="text-xs text-slate-500">Each caregiver can monitor only 1 active patient, and each patient can have only 1 active caregiver.</p>
+                            <p class="text-xs text-slate-500">Only <strong>Active</strong> accounts can be paired. To reassign a patient to a new nurse, deactivate the old pairing first.</p>
                             <form onsubmit="handleCreateAssignment(event)" class="space-y-3">
                                 <div>
-                                    <label for="assign-caregiver-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Caregiver</label>
+                                    <label for="assign-caregiver-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Active Caregiver</label>
                                     <select id="assign-caregiver-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
                                 </div>
                                 <div>
-                                    <label for="assign-patient-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Patient</label>
+                                    <label for="assign-patient-select" class="block text-xs font-bold uppercase text-slate-600 mb-1">Active Patient</label>
                                     <select id="assign-patient-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white"></select>
                                 </div>
                                 <div>
@@ -155,7 +155,7 @@
                                 <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">Create 1:1 Assignment</button>
                             </form>
                             <div id="admin-unassigned-callout" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
-                                <p class="font-extrabold uppercase text-amber-800">Unassigned Patients & Caregivers</p>
+                                <p class="font-extrabold uppercase text-amber-800">Unassigned Active Patients & Caregivers</p>
                                 <div id="admin-unassigned-list"></div>
                             </div>
                         </div>
@@ -179,7 +179,7 @@
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                                     <th class="py-3 px-3.5">Patient</th>
-                                    <th class="py-3 px-3.5">Condition</th>
+                                    <th class="py-3 px-3.5">Account</th>
                                     <th class="py-3 px-3.5">Target</th>
                                     <th class="py-3 px-3.5">Caregiver</th>
                                     <th class="py-3 px-3.5 text-right">Actions</th>
@@ -197,8 +197,8 @@
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                                     <th class="py-3 px-3.5">Caregiver</th>
+                                    <th class="py-3 px-3.5">Account</th>
                                     <th class="py-3 px-3.5">Role</th>
-                                    <th class="py-3 px-3.5">Contact</th>
                                     <th class="py-3 px-3.5">Patient (1:1)</th>
                                     <th class="py-3 px-3.5 text-right">Actions</th>
                                 </tr>
@@ -212,7 +212,7 @@
                 <div id="adm-panel-notifications" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div>
                         <h3 class="text-base font-extrabold text-slate-900">System Notification Routing</h3>
-                        <p class="text-xs text-slate-500">Alerts are scoped strictly to each patient's assigned caregiver.</p>
+                        <p class="text-xs text-slate-500">Alerts are scoped strictly to each patient's active assigned caregiver.</p>
                     </div>
                     <div id="admin-notifications-list" class="divide-y divide-slate-100 text-xs"></div>
                 </div>
@@ -286,34 +286,12 @@
         </div>
     </div>
 
-    <!-- SQL Schema Modal -->
-    <div id="schema-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                <h3 class="font-extrabold text-base">9-Table Relational SQL Schema</h3>
-                <button onclick="closeSchemaModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-5 overflow-y-auto bg-slate-950 text-slate-100 font-mono text-xs">
-<pre>CREATE TABLE admins (admin_id INT PRIMARY KEY, full_name VARCHAR(120), email VARCHAR(150));
-CREATE TABLE patients (patient_id INT PRIMARY KEY, full_name VARCHAR(120), age INT, target_glucose_min INT, target_glucose_max INT);
-CREATE TABLE caregivers (caregiver_id INT PRIMARY KEY, full_name VARCHAR(120), relationship VARCHAR(60), email VARCHAR(150));
-CREATE TABLE caregiver_patient_assignments (assignment_id INT PRIMARY KEY, caregiver_id INT, patient_id INT, assignment_role VARCHAR(60));
-CREATE TABLE glucose_readings (reading_id INT PRIMARY KEY, patient_id INT, glucose_mg_dl INT, timing_context VARCHAR(40), status_flag VARCHAR(20));
-CREATE TABLE medications (medication_id INT PRIMARY KEY, patient_id INT, medication_name VARCHAR(120), dosage VARCHAR(60), scheduled_time TIME);
-CREATE TABLE medication_logs (log_id INT PRIMARY KEY, medication_id INT, patient_id INT, log_date DATE, status VARCHAR(20));
-CREATE TABLE alerts (alert_id INT PRIMARY KEY, patient_id INT, alert_type VARCHAR(40), severity VARCHAR(20), message TEXT, is_resolved BOOLEAN);
-CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_date DATE, avg_glucose DECIMAL(5,1), medication_adherence_pct DECIMAL(5,2));</pre>
-            </div>
-        </div>
-    </div>
-
     <script>
         (function () {
             const STORAGE_KEY = 'careglucose_meds_shared_v1';
             const SESSION_KEY = 'careglucose_meds_session_v1';
             const VIEW_MODE_KEY = 'careglucose_admin_view_mode_v1';
 
-            // Detect whether the user is on a mobile phone so Desktop view is never enabled on phones
             function isMobilePhoneDevice() {
                 const ua = navigator.userAgent || '';
                 const mobileUaRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
@@ -382,6 +360,7 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 const today = getTodayDateStr();
                 const now = Date.now();
                 return {
+                    settings: { missedGraceMinutes: 45 },
                     patients: [
                         { id: 'p1', fullName: 'Elena Santos', age: 74, targetMin: 70, targetMax: 130, diagnosis: 'Type 2 Diabetes & Hypertension', status: 'Active' },
                         { id: 'p2', fullName: 'Robert Miller', age: 79, targetMin: 80, targetMax: 140, diagnosis: 'Type 2 Diabetes', status: 'Active' },
@@ -403,8 +382,12 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                     ],
                     medications: [
                         { id: 'm1', patientId: 'p1', name: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', frequency: 'With Breakfast', instructions: 'Take with a full glass of water', takenDate: today, status: 'Taken', takenAt: new Date(now - 3600000 * 4).toISOString() },
-                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '09:00', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
-                        { id: 'm3', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                        { id: 'm2', patientId: 'p1', name: 'Lisinopril', dosage: '10 mg', scheduledTime: '08:15', frequency: 'Daily', instructions: 'Morning blood pressure tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm3', patientId: 'p1', name: 'Atorvastatin', dosage: '20 mg', scheduledTime: '20:00', frequency: 'Before Bed', instructions: 'Evening cholesterol tablet', takenDate: '', status: 'Pending', takenAt: null },
+                        { id: 'm4', patientId: 'p2', name: 'Glipizide', dosage: '5 mg', scheduledTime: '08:30', frequency: 'Before Breakfast', instructions: '30 mins prior to meal', takenDate: '', status: 'Pending', takenAt: null }
+                    ],
+                    medicationLogs: [
+                        { id: 'ml1', medicationId: 'm1', patientId: 'p1', medName: 'Metformin', dosage: '500 mg', scheduledTime: '08:00', dateStr: today, status: 'Taken', timestamp: new Date(now - 3600000 * 4).toISOString(), autoMarked: false }
                     ],
                     alerts: [
                         { id: 'al1', patientId: 'p1', type: 'HIGH_GLUCOSE', severity: 'CRITICAL', message: 'High Blood Sugar Alert: Elena Santos logged 194 mg/dL (After Meal).', isResolved: false, timestamp: new Date(now - 3600000 * 2).toISOString() }
@@ -415,14 +398,15 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 };
             }
 
-            // Enforce strict 1:1 active caregiver-to-patient assignments
             function sanitizeAssignments(storeObj) {
                 const seenPatients = new Set();
                 const seenCaregivers = new Set();
                 (storeObj.assignments || []).forEach((a) => {
                     if ((a.status || 'Active') === 'Active') {
-                        if (seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
-                            a.status = 'Ended';
+                        const pat = (storeObj.patients || []).find((p) => p.id === a.patientId);
+                        const cg = (storeObj.caregivers || []).find((c) => c.id === a.caregiverId);
+                        if ((pat && pat.status === 'Deactivated') || (cg && cg.status === 'Deactivated') || seenPatients.has(a.patientId) || seenCaregivers.has(a.caregiverId)) {
+                            a.status = 'Deactivated';
                             a.endedAt = a.endedAt || new Date().toISOString();
                         } else {
                             seenPatients.add(a.patientId);
@@ -487,41 +471,56 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
 
             function renderAdmin() {
                 const activeAssignments = store.assignments.filter((a) => (a.status || 'Active') === 'Active');
-                const unassignedPatients = store.patients.filter((p) => !activeAssignments.some((a) => a.patientId === p.id));
-                const unassignedCaregivers = store.caregivers.filter((c) => !activeAssignments.some((a) => a.caregiverId === c.id));
+                const activePatients = store.patients.filter((p) => (p.status || 'Active') === 'Active');
+                const activeCaregivers = store.caregivers.filter((c) => (c.status || 'Active') === 'Active');
 
-                document.getElementById('adm-kpi-patients').textContent = store.patients.length;
-                document.getElementById('adm-kpi-caregivers').textContent = store.caregivers.length;
+                const unassignedPatients = activePatients.filter((p) => !activeAssignments.some((a) => a.patientId === p.id));
+                const unassignedCaregivers = activeCaregivers.filter((c) => !activeAssignments.some((a) => a.caregiverId === c.id));
+
+                document.getElementById('adm-kpi-patients').textContent = `${activePatients.length} / ${store.patients.length}`;
+                document.getElementById('adm-kpi-caregivers').textContent = `${activeCaregivers.length} / ${store.caregivers.length}`;
                 document.getElementById('adm-kpi-assignments').textContent = activeAssignments.length;
                 document.getElementById('adm-kpi-unassigned').textContent = unassignedPatients.length + unassignedCaregivers.length;
 
-                document.getElementById('assign-caregiver-select').innerHTML = store.caregivers.map((c) => `<option value="${c.id}">${c.fullName}</option>`).join('');
-                document.getElementById('assign-patient-select').innerHTML = store.patients.map((p) => `<option value="${p.id}">${p.fullName} (Age ${p.age})</option>`).join('');
+                document.getElementById('assign-caregiver-select').innerHTML = activeCaregivers.length
+                    ? activeCaregivers.map((c) => `<option value="${c.id}">${c.fullName}</option>`).join('')
+                    : '<option value="">No active caregivers available</option>';
+
+                document.getElementById('assign-patient-select').innerHTML = activePatients.length
+                    ? activePatients.map((p) => `<option value="${p.id}">${p.fullName} (Age ${p.age})</option>`).join('')
+                    : '<option value="">No active patients available</option>';
 
                 const unBox = document.getElementById('admin-unassigned-callout');
                 if (unassignedPatients.length || unassignedCaregivers.length) {
                     unBox.classList.remove('hidden');
                     document.getElementById('admin-unassigned-list').innerHTML = [
-                        ...unassignedPatients.map((p) => `<p>• Patient: <strong>${p.fullName}</strong></p>`),
-                        ...unassignedCaregivers.map((c) => `<p>• Caregiver: <strong>${c.fullName}</strong></p>`)
+                        ...unassignedPatients.map((p) => `<p>• Active Patient: <strong>${p.fullName}</strong></p>`),
+                        ...unassignedCaregivers.map((c) => `<p>• Active Caregiver: <strong>${c.fullName}</strong></p>`)
                     ].join('');
                 } else {
                     unBox.classList.add('hidden');
                 }
 
                 document.getElementById('admin-assignment-matrix').innerHTML = store.caregivers.map((cg) => {
+                    const isCgActive = (cg.status || 'Active') === 'Active';
                     const link = activeAssignments.find((a) => a.caregiverId === cg.id);
                     const pat = link ? store.patients.find((p) => p.id === link.patientId) : null;
-                    return `<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    return `<div class="bg-white p-5 rounded-2xl border ${isCgActive ? 'border-slate-200' : 'border-rose-200 bg-rose-50/20 opacity-80'} shadow-sm space-y-3">
                         <div class="flex items-start justify-between gap-2">
-                            <div><p class="text-xs font-bold text-indigo-700">${cg.relationship}</p><h4 class="text-base font-extrabold">${cg.fullName}</h4><p class="text-xs text-slate-500">${cg.email}</p></div>
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${link ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${link ? '1:1 Active' : 'Unassigned'}</span>
+                            <div>
+                                <p class="text-xs font-bold text-indigo-700">${cg.relationship}</p>
+                                <h4 class="text-base font-extrabold">${cg.fullName}</h4>
+                                <p class="text-xs text-slate-500">${cg.email}</p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${!isCgActive ? 'bg-rose-100 text-rose-800' : (link ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')}">
+                                ${!isCgActive ? 'Account Deactivated' : (link ? '1:1 Active' : 'Unassigned')}
+                            </span>
                         </div>
                         <div class="pt-2 border-t border-slate-100">
                             ${link ? `<div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-xs">
                                 <span class="font-bold text-teal-950">${pat?.fullName || 'Patient'} (${link.role})</span>
-                                <button onclick="unassign('${link.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold">End / Reassign</button>
-                            </div>` : '<p class="text-xs text-slate-400 italic">No active patient assigned (1:1 slot available).</p>'}
+                                <button onclick="deactivatePairing('${link.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold">Deactivate Pairing</button>
+                            </div>` : `<p class="text-xs text-slate-400 italic">${isCgActive ? 'No active patient assigned (1:1 slot available).' : 'Reactivate nurse/caregiver account to assign a patient.'}</p>`}
                         </div>
                     </div>`;
                 }).join('');
@@ -532,36 +531,42 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                     const isActive = (a.status || 'Active') === 'Active';
                     return `<div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
                         <span class="font-semibold text-slate-800">Caregiver <strong>${cg?.fullName || a.caregiverId}</strong> &rarr; Patient <strong>${pat?.fullName || a.patientId}</strong> (${a.role})</span>
-                        <span class="px-2 py-0.5 rounded-full font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${isActive ? 'Active' : 'Ended'}</span>
+                        <span class="px-2 py-0.5 rounded-full font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${isActive ? 'Active' : 'Deactivated'}</span>
                     </div>`;
                 }).join('');
 
                 document.getElementById('admin-patients-tbody').innerHTML = store.patients.map((p) => {
+                    const isActive = (p.status || 'Active') === 'Active';
                     const link = activeAssignments.find((a) => a.patientId === p.id);
                     const cg = link ? store.caregivers.find((c) => c.id === link.caregiverId) : null;
-                    return `<tr>
-                        <td class="py-3.5 px-5 font-bold">${p.fullName} <span class="text-xs text-slate-400">(${p.age})</span></td>
-                        <td class="py-3.5 px-5 text-slate-600">${p.diagnosis || 'Diabetes Care'}</td>
-                        <td class="py-3.5 px-5 font-bold text-teal-800">${p.targetMin || 70}–${p.targetMax || 130}</td>
-                        <td class="py-3.5 px-5">${cg ? cg.fullName : '<span class="text-amber-700 font-bold">Unassigned</span>'}</td>
-                        <td class="py-3.5 px-5 text-right space-x-2">
+                    return `<tr class="${isActive ? '' : 'bg-slate-50/80 text-slate-500'}">
+                        <td class="py-3.5 px-3.5 font-bold">${p.fullName} <span class="text-xs text-slate-400">(${p.age})</span><p class="text-[11px] font-normal text-slate-500">${p.diagnosis || 'Diabetes Care'}</p></td>
+                        <td class="py-3.5 px-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isActive ? 'Active' : 'Deactivated'}</span></td>
+                        <td class="py-3.5 px-3.5 font-bold text-teal-800">${p.targetMin || 70}–${p.targetMax || 130}</td>
+                        <td class="py-3.5 px-3.5">${cg ? cg.fullName : '<span class="text-amber-700 font-bold">Unassigned</span>'}</td>
+                        <td class="py-3.5 px-3.5 text-right space-x-2 whitespace-nowrap">
                             <button onclick="openPatientModal('${p.id}')" class="text-teal-700 font-bold text-xs">Edit</button>
-                            <button onclick="delPatient('${p.id}')" class="text-rose-600 font-bold text-xs">Delete</button>
+                            <button onclick="togglePatientStatus('${p.id}')" class="px-2.5 py-1 rounded-lg font-bold text-xs ${isActive ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                ${isActive ? 'Deactivate' : 'Activate'}
+                            </button>
                         </td>
                     </tr>`;
                 }).join('');
 
                 document.getElementById('admin-caregivers-tbody').innerHTML = store.caregivers.map((c) => {
+                    const isActive = (c.status || 'Active') === 'Active';
                     const link = activeAssignments.find((a) => a.caregiverId === c.id);
                     const pat = link ? store.patients.find((p) => p.id === link.patientId) : null;
-                    return `<tr>
-                        <td class="py-3.5 px-5 font-bold">${c.fullName}</td>
-                        <td class="py-3.5 px-5">${c.relationship}</td>
-                        <td class="py-3.5 px-5 text-slate-600">${c.email}</td>
-                        <td class="py-3.5 px-5">${pat ? pat.fullName : 'None (Available)'}</td>
-                        <td class="py-3.5 px-5 text-right space-x-2">
+                    return `<tr class="${isActive ? '' : 'bg-slate-50/80 text-slate-500'}">
+                        <td class="py-3.5 px-3.5 font-bold">${c.fullName}<p class="text-[11px] font-normal text-slate-500">${c.email}</p></td>
+                        <td class="py-3.5 px-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isActive ? 'Active' : 'Deactivated'}</span></td>
+                        <td class="py-3.5 px-3.5">${c.relationship}</td>
+                        <td class="py-3.5 px-3.5">${pat ? pat.fullName : 'None (Available)'}</td>
+                        <td class="py-3.5 px-3.5 text-right space-x-2 whitespace-nowrap">
                             <button onclick="openCaregiverModal('${c.id}')" class="text-indigo-700 font-bold text-xs">Edit</button>
-                            <button onclick="delCaregiver('${c.id}')" class="text-rose-600 font-bold text-xs">Delete</button>
+                            <button onclick="toggleCaregiverStatus('${c.id}')" class="px-2.5 py-1 rounded-lg font-bold text-xs ${isActive ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                ${isActive ? 'Deactivate' : 'Activate'}
+                            </button>
                         </td>
                     </tr>`;
                 }).join('');
@@ -585,17 +590,29 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 const patientId = document.getElementById('assign-patient-select').value;
                 const role = document.getElementById('assign-role-select').value;
 
+                if (!caregiverId || !patientId) {
+                    showToast('Both an active caregiver and an active patient are required.', 'warning');
+                    return;
+                }
+
+                const cgObj = store.caregivers.find((c) => c.id === caregiverId);
+                const patObj = store.patients.find((p) => p.id === patientId);
+                if (cgObj?.status === 'Deactivated' || patObj?.status === 'Deactivated') {
+                    showToast('Cannot assign deactivated accounts. Activate the account first.', 'danger');
+                    return;
+                }
+
                 const activeAssignments = store.assignments.filter((a) => (a.status || 'Active') === 'Active');
                 if (activeAssignments.some((a) => a.caregiverId === caregiverId && a.patientId === patientId)) {
                     showToast('Duplicate 1:1 assignment prevented.', 'warning');
                     return;
                 }
                 if (activeAssignments.some((a) => a.caregiverId === caregiverId)) {
-                    showToast('1:1 Rule: This caregiver already has an active patient. End/reassign first.', 'warning');
+                    showToast('1:1 Rule: Deactivate this caregiver\'s current pairing before assigning a new patient.', 'warning');
                     return;
                 }
                 if (activeAssignments.some((a) => a.patientId === patientId)) {
-                    showToast('1:1 Rule: This patient already has an active caregiver. End/reassign first.', 'warning');
+                    showToast('1:1 Rule: Deactivate this patient\'s old pairing before assigning a new nurse.', 'warning');
                     return;
                 }
 
@@ -613,14 +630,58 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 renderAdmin();
             };
 
-            window.unassign = function (id) {
+            window.deactivatePairing = function (id) {
                 const asg = store.assignments.find((a) => a.id === id);
                 if (asg) {
-                    asg.status = 'Ended';
+                    asg.status = 'Deactivated';
                     asg.endedAt = new Date().toISOString();
                 }
                 saveStore(store);
-                showToast('Assignment ended and recorded in reassignment history.', 'warning');
+                showToast('Pairing deactivated. You may now assign a new nurse or patient.', 'warning');
+                renderAdmin();
+            };
+
+            window.togglePatientStatus = function (id) {
+                const pat = store.patients.find((p) => p.id === id);
+                if (!pat) return;
+                const nextStatus = (pat.status || 'Active') === 'Active' ? 'Deactivated' : 'Active';
+                pat.status = nextStatus;
+
+                if (nextStatus === 'Deactivated') {
+                    store.assignments.forEach((a) => {
+                        if (a.patientId === id && (a.status || 'Active') === 'Active') {
+                            a.status = 'Deactivated';
+                            a.endedAt = new Date().toISOString();
+                        }
+                    });
+                    saveStore(store);
+                    showToast(`${pat.fullName} deactivated. Login disabled and history preserved.`, 'warning');
+                } else {
+                    saveStore(store);
+                    showToast(`${pat.fullName} reactivated and ready for login & assignment.`, 'success');
+                }
+                renderAdmin();
+            };
+
+            window.toggleCaregiverStatus = function (id) {
+                const cg = store.caregivers.find((c) => c.id === id);
+                if (!cg) return;
+                const nextStatus = (cg.status || 'Active') === 'Active' ? 'Deactivated' : 'Active';
+                cg.status = nextStatus;
+
+                if (nextStatus === 'Deactivated') {
+                    store.assignments.forEach((a) => {
+                        if (a.caregiverId === id && (a.status || 'Active') === 'Active') {
+                            a.status = 'Deactivated';
+                            a.endedAt = new Date().toISOString();
+                        }
+                    });
+                    saveStore(store);
+                    showToast(`${cg.fullName} deactivated. Login disabled and active pairing deactivated.`, 'warning');
+                } else {
+                    saveStore(store);
+                    showToast(`${cg.fullName} reactivated and ready for login & assignment.`, 'success');
+                }
                 renderAdmin();
             };
 
@@ -628,6 +689,7 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 document.getElementById('patient-modal').classList.remove('hidden');
                 if (id) {
                     const p = store.patients.find((x) => x.id === id);
+                    document.getElementById('patient-modal-title').textContent = 'Edit Patient';
                     document.getElementById('edit-patient-id').value = p.id;
                     document.getElementById('pat-name').value = p.fullName;
                     document.getElementById('pat-age').value = p.age;
@@ -635,6 +697,7 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                     document.getElementById('pat-max').value = p.targetMax || 130;
                     document.getElementById('pat-diag').value = p.diagnosis || '';
                 } else {
+                    document.getElementById('patient-modal-title').textContent = 'Add Patient';
                     document.getElementById('edit-patient-id').value = '';
                     document.getElementById('pat-name').value = '';
                     document.getElementById('pat-diag').value = '';
@@ -649,25 +712,17 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                     age: Number(document.getElementById('pat-age').value),
                     targetMin: Number(document.getElementById('pat-min').value),
                     targetMax: Number(document.getElementById('pat-max').value),
-                    diagnosis: document.getElementById('pat-diag').value.trim() || 'Type 2 Diabetes',
-                    status: 'Active'
+                    diagnosis: document.getElementById('pat-diag').value.trim() || 'Type 2 Diabetes'
                 };
                 if (id) {
                     const idx = store.patients.findIndex((p) => p.id === id);
                     if (idx !== -1) store.patients[idx] = { ...store.patients[idx], ...data };
                 } else {
-                    store.patients.push({ id: 'p_' + Date.now(), ...data });
+                    store.patients.push({ id: 'p_' + Date.now(), ...data, status: 'Active' });
                 }
                 saveStore(store);
                 closePatientModal();
                 showToast('Patient account saved.', 'success');
-                renderAdmin();
-            };
-            window.delPatient = function (id) {
-                store.patients = store.patients.filter((p) => p.id !== id);
-                store.assignments.forEach((a) => { if (a.patientId === id) { a.status = 'Ended'; a.endedAt = new Date().toISOString(); } });
-                saveStore(store);
-                showToast('Patient deleted.', 'warning');
                 renderAdmin();
             };
 
@@ -675,12 +730,14 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                 document.getElementById('caregiver-modal').classList.remove('hidden');
                 if (id) {
                     const c = store.caregivers.find((x) => x.id === id);
+                    document.getElementById('caregiver-modal-title').textContent = 'Edit Caregiver';
                     document.getElementById('edit-caregiver-id').value = c.id;
                     document.getElementById('cg-name').value = c.fullName;
                     document.getElementById('cg-rel').value = c.relationship;
                     document.getElementById('cg-email').value = c.email;
                     document.getElementById('cg-phone').value = c.phone;
                 } else {
+                    document.getElementById('caregiver-modal-title').textContent = 'Add Caregiver';
                     document.getElementById('edit-caregiver-id').value = '';
                     document.getElementById('cg-name').value = '';
                     document.getElementById('cg-email').value = '';
@@ -695,25 +752,17 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                     fullName: document.getElementById('cg-name').value.trim(),
                     relationship: document.getElementById('cg-rel').value.trim(),
                     email: document.getElementById('cg-email').value.trim(),
-                    phone: document.getElementById('cg-phone').value.trim(),
-                    status: 'Active'
+                    phone: document.getElementById('cg-phone').value.trim()
                 };
                 if (id) {
                     const idx = store.caregivers.findIndex((c) => c.id === id);
                     if (idx !== -1) store.caregivers[idx] = { ...store.caregivers[idx], ...data };
                 } else {
-                    store.caregivers.push({ id: 'c_' + Date.now(), ...data });
+                    store.caregivers.push({ id: 'c_' + Date.now(), ...data, status: 'Active' });
                 }
                 saveStore(store);
                 closeCaregiverModal();
                 showToast('Caregiver account saved.', 'success');
-                renderAdmin();
-            };
-            window.delCaregiver = function (id) {
-                store.caregivers = store.caregivers.filter((c) => c.id !== id);
-                store.assignments.forEach((a) => { if (a.caregiverId === id) { a.status = 'Ended'; a.endedAt = new Date().toISOString(); } });
-                saveStore(store);
-                showToast('Caregiver deleted.', 'warning');
                 renderAdmin();
             };
 
@@ -725,8 +774,6 @@ CREATE TABLE daily_reports (report_id INT PRIMARY KEY, patient_id INT, report_da
                         : 'px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100';
                 });
             };
-            window.openSchemaModal = function () { document.getElementById('schema-modal').classList.remove('hidden'); };
-            window.closeSchemaModal = function () { document.getElementById('schema-modal').classList.add('hidden'); };
             window.logoutAndReturn = function () { clearSession(); navigateToPortal('index.html'); };
 
             document.addEventListener('DOMContentLoaded', () => {
